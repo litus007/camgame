@@ -1,5 +1,6 @@
-/* PopToy - aplicacio principal: menu, camera, modes (aqui / TV + mobil), bucle de joc, resultats. */
-import { sfx } from './audio.js';
+/* PopToy - aplicacio principal: menu, camera, modes (aqui / TV + mobil), 1 o 2 jugadors,
+   bucle de joc, resultats, foto i musica. */
+import { sfx, music } from './audio.js';
 import { octopusSVG } from './octopus.js';
 import { Motion } from './motion.js';
 import { Particles, clamp, rand, pick } from './util.js';
@@ -13,32 +14,18 @@ const video = $('#video');
 const canvas = $('#overlay');
 const ctx = canvas.getContext('2d');
 const motion = new Motion(video);
-const particles = new Particles();
+const pParticles = [new Particles(), new Particles()];
 const view = { w: 1, h: 1, dpr: 1 };
 
 const state = {
-  mode: 'solo', screen: 'menu',
+  mode: 'solo', players: 1, screen: 'menu',
   room: null, tv: null, tvStatus: 'idle', tvInfo: null,
   stream: null,
-  gameDef: null, game: null, phase: 'idle', timer: 0, elapsed: 0,
-  score: 0, lives: Infinity, maxLives: 0,
+  gameDef: null, games: [], phase: 'idle', timer: 0, elapsed: 0,
+  scores: [0, 0], livesArr: [Infinity, Infinity], maxLivesArr: [0, 0],
+  over: [false, false], objectives: ['', ''],
   last: 0, cdT: 0, cdLast: 99,
-  toastT: null, coachT: null
-};
-
-const api = {
-  motion, particles, sfx,
-  get W() { return view.w; },
-  get H() { return view.h; },
-  say(text, mood = 'happy', ms = 2400) { coachSay(text, mood, ms); },
-  addScore(n) { state.score += n; $('#hud-score').textContent = Math.floor(state.score); },
-  setLives(n) {
-    state.lives = n;
-    if (n > state.maxLives) state.maxLives = n;
-    renderLives();
-  },
-  setObjective(text) { $('#hud-objective').textContent = text; },
-  finish() { if (state.phase === 'playing') finishGame('lives'); }
+  toastT: null, coachT: [null, null]
 };
 
 /* ---------- Utilitats UI ---------- */
@@ -58,11 +45,11 @@ function setMascot(el, mood, text) {
     b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
   }
 }
-function coachSay(text, mood = 'happy', ms = 2400) {
-  const c = $('#coach');
-  setMascot(c, mood, text);
-  clearTimeout(state.coachT);
-  if (ms > 0) state.coachT = setTimeout(() => { if (c.dataset.mood !== 'happy') c.dataset.mood = 'happy'; }, ms);
+function coachSay(index, text, mood = 'happy', ms = 2400) {
+  const el = index === 1 ? $('#coach2') : $('#coach');
+  setMascot(el, mood, text);
+  clearTimeout(state.coachT[index]);
+  if (ms > 0) state.coachT[index] = setTimeout(() => { if (el && el.dataset.mood !== 'happy') el.dataset.mood = 'happy'; }, ms);
 }
 function showScreen(name) {
   state.screen = name;
@@ -71,6 +58,12 @@ function showScreen(name) {
 }
 function bestOf(id) { return Number(localStorage.getItem('poptoy.best.' + id) || 0); }
 function setBest(id, v) { try { localStorage.setItem('poptoy.best.' + id, String(v)); } catch (e) { /* ignore */ } }
+
+/* So: desbloqueja el context d'audio i arrenca la musica si toca. */
+function wakeAudio() {
+  sfx.unlock();
+  music.sync();
+}
 
 /* ---------- Mascotes i decoracio ---------- */
 $$('.mascot-art').forEach((el) => { el.innerHTML = octopusSVG(); });
@@ -99,7 +92,7 @@ function buildMenu() {
     btn.style.setProperty('--accent', g.color);
     btn.innerHTML = `<div class="card-icon">${g.emoji}</div><h3>${g.title}</h3><p>${g.tagline}</p>` +
       `<div class="card-meta"><span>⏱ ${g.duration} s</span><span class="card-best">${best ? '🏆 ' + best : '🆕 Sense rècord'}</span></div><kbd>${i + 1}</kbd>`;
-    btn.addEventListener('click', () => { sfx.unlock(); startGame(g); });
+    btn.addEventListener('click', () => { wakeAudio(); startGame(g); });
     grid.appendChild(btn);
   });
 }
@@ -114,6 +107,37 @@ function updateModeUI() {
       ? `📱 Mòbil connectat! Sala ${state.room}. Tria un joc amb el comandament o el ratolí.`
       : 'Connecta el mòbil com a càmera per començar.';
   }
+}
+
+function updatePlayersUI() {
+  $$('.player-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.players) === state.players));
+  const hint = $('#players-hint');
+  if (hint) {
+    hint.textContent = state.players === 2
+      ? 'Mode 2 jugadors: la pantalla es parteix en dos. El Jugador 1 juga a l\'esquerra i el Jugador 2 a la dreta, cada un a la seva meitat!'
+      : '';
+  }
+}
+
+/* ---------- Puntuacions i vides ---------- */
+function updateScores() {
+  $('#hud-score').textContent = String(Math.floor(state.scores[0]));
+  const s2 = $('#hud-score2');
+  if (s2) s2.textContent = String(Math.floor(state.scores[1]));
+}
+function renderLives(i) {
+  const el = $(i === 1 ? '#hud-lives2' : '#hud-lives');
+  if (!el) return;
+  const max = state.maxLivesArr[i];
+  if (max <= 0) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  let html = '';
+  for (let k = 0; k < max; k++) html += `<span class="heart${k < state.livesArr[i] ? '' : ' off'}">♥</span>`;
+  el.innerHTML = html;
+}
+function updateObjectives() {
+  const el = $('#hud-objective');
+  if (el) el.textContent = state.objectives[0] || '';
 }
 
 /* ---------- Camera local (mode sol) ---------- */
@@ -260,6 +284,49 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
+/* ---------- API per als jocs (un joc per jugador) ---------- */
+function makeLocalMotion(offX, halfW) {
+  const left = offX <= 0.5;
+  return {
+    sample(x, y, r, useNow) { return motion.sample(x + offX, y, r, useNow); },
+    centroid() {
+      const c = motion.centroid();
+      if (!c || c.x < offX || c.x > offX + halfW) return null;
+      return { x: c.x - offX, y: c.y, weight: c.weight };
+    },
+    forEachActiveNow(min, cb) {
+      motion.forEachActiveNow(min, (sx, sy, v) => {
+        const lx = sx - offX;
+        if (lx >= 0 && lx <= halfW) cb(lx, sy, v);
+      });
+    },
+    get energy() { return left ? motion.energyL : motion.energyR; },
+    get energyFast() { return left ? motion.energyFastL : motion.energyFastR; },
+    get energySmooth() { return left ? motion.energySmoothL : motion.energySmoothR; }
+  };
+}
+function makeApi(index, offX, halfW) {
+  const two = state.players === 2;
+  const motionProxy = two ? makeLocalMotion(offX, halfW) : motion;
+  return {
+    player: index,
+    motion: motionProxy,
+    particles: pParticles[index],
+    sfx,
+    get W() { return two ? halfW : view.w; },
+    get H() { return view.h; },
+    say(text, mood = 'happy', ms = 2400) { coachSay(index, text, mood, ms); },
+    addScore(n) { state.scores[index] += n; updateScores(); },
+    setLives(n) {
+      state.livesArr[index] = n;
+      if (n > state.maxLivesArr[index]) state.maxLivesArr[index] = n;
+      renderLives(index);
+    },
+    setObjective(text) { state.objectives[index] = text; updateObjectives(); },
+    finish() { playerFinished(index); }
+  };
+}
+
 /* ---------- Bucle de joc ---------- */
 function setCountdown(text, cls) {
   const el = $('#countdown');
@@ -267,24 +334,19 @@ function setCountdown(text, cls) {
   el.className = 'countdown ' + (cls || '');
   void el.offsetWidth;
 }
-function renderLives() {
-  const el = $('#hud-lives');
-  if (state.maxLives <= 0) { el.hidden = true; el.innerHTML = ''; return; }
-  el.hidden = false;
-  let html = '';
-  for (let i = 0; i < state.maxLives; i++) html += `<span class="heart${i < state.lives ? '' : ' off'}">♥</span>`;
-  el.innerHTML = html;
+function playerFinished(index) {
+  state.over[index] = true;
+  if (state.over.slice(0, state.games.length).every(Boolean)) finishGame();
 }
 
 function frame(ts) {
   requestAnimationFrame(frame);
-  if (state.screen !== 'game' || !state.game) { state.last = ts; return; }
+  if (state.screen !== 'game' || state.games.length === 0) { state.last = ts; return; }
   const dt = clamp((ts - state.last) / 1000, 0, 0.05);
   state.last = ts;
   const paused = state.mode === 'tv' && state.tvStatus !== 'live';
   if (!paused) {
     motion.update(dt);
-    particles.update(dt);
     if (state.phase === 'countdown') {
       state.cdT -= dt;
       const n = Math.ceil(state.cdT);
@@ -294,21 +356,51 @@ function frame(ts) {
         setCountdown('Ja!', 'go');
         sfx.go();
         motion.reset();
-        setTimeout(() => { if (state.phase === 'playing') { const c = $('#countdown'); c.className = 'countdown hidden'; c.textContent = ''; } }, 600);
+        setTimeout(() => {
+          if (state.phase === 'playing') { const c = $('#countdown'); c.className = 'countdown hidden'; c.textContent = ''; }
+        }, 600);
       }
     } else if (state.phase === 'playing') {
       state.elapsed += dt;
       state.timer -= dt;
-      try { state.game.update(dt); } catch (e) { console.error(e); finishGame('error'); }
+      for (let i = 0; i < state.games.length; i++) {
+        if (state.phase !== 'playing') break;
+        if (state.over[i]) continue;
+        try { state.games[i].update(dt); } catch (e) { console.error(e); state.over[i] = true; }
+        pParticles[i].update(dt);
+      }
       if (state.phase === 'playing') {
-        if (state.timer <= 0) finishGame('time');
+        if (state.over.slice(0, state.games.length).every(Boolean)) finishGame();
+        else if (state.timer <= 0) finishGame();
         else $('#hud-timer-fill').style.width = (clamp(state.timer / state.gameDef.duration, 0, 1) * 100) + '%';
       }
     }
   }
+
+  // Dibuix
   ctx.clearRect(0, 0, view.w, view.h);
-  try { state.game.draw(ctx, view.w, view.h); } catch (e) { /* ignore draw errors on tiny frames */ }
-  particles.draw(ctx);
+  const n = state.games.length;
+  const two = n === 2;
+  const halfW = view.w / 2;
+  for (let i = 0; i < n; i++) {
+    const offX = two ? i * halfW : 0;
+    ctx.save();
+    if (two) {
+      ctx.beginPath(); ctx.rect(offX, 0, halfW, view.h); ctx.clip();
+      ctx.translate(offX, 0);
+    }
+    try { state.games[i].draw(ctx, two ? halfW : view.w, view.h); } catch (e) { /* ignore */ }
+    pParticles[i].draw(ctx);
+    ctx.restore();
+  }
+  if (two) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([14, 12]);
+    ctx.beginPath(); ctx.moveTo(halfW, 0); ctx.lineTo(halfW, view.h); ctx.stroke();
+    ctx.restore();
+  }
 }
 requestAnimationFrame(frame);
 
@@ -318,32 +410,53 @@ async function startGame(def) {
     showScreen('tv'); updateModeUI();
     return;
   }
-  sfx.unlock();
-  particles.clear();
-  state.gameDef = def; state.game = null;
-  state.score = 0; state.timer = def.duration; state.elapsed = 0;
-  state.lives = Infinity; state.maxLives = 0;
+  wakeAudio();
+  const two = state.players === 2;
+  pParticles.forEach((p) => p.clear());
+  state.gameDef = def; state.games = [];
+  state.scores = [0, 0]; state.timer = def.duration; state.elapsed = 0;
+  state.over = [false, false];
+  state.livesArr = [Infinity, Infinity]; state.maxLivesArr = [0, 0];
+  state.objectives = ['', ''];
+
   $('#hud-score').textContent = '0';
+  $('#hud-score2').textContent = '0';
+  $('#hud-score-label').textContent = two ? 'J1' : 'Punts';
+  $('#hud-p2').hidden = !two;
+  $('#hud-lives').hidden = true; $('#hud-lives').innerHTML = '';
+  $('#hud-lives2').hidden = true; $('#hud-lives2').innerHTML = '';
   $('#hud-objective').textContent = '';
   $('#hud-timer-fill').style.width = '100%';
   $('#countdown').className = 'countdown hidden';
   $('#tv-overlay').hidden = !(state.mode === 'tv' && state.tvStatus !== 'live');
-  renderLives();
+  $('#coach2').hidden = !two;
+  setMascot($('#coach'), 'happy', '');
+  setMascot($('#coach2'), 'happy', '');
   showScreen('game');
+
   if (state.mode === 'solo') await ensureLocalCamera();
   motion.reset();
   motion.setSensitivity(settings.sens);
+
   try {
-    state.game = def.create(api);
+    if (two) {
+      const halfW = view.w / 2;
+      state.games.push(def.create(makeApi(0, 0, halfW)));
+      state.games.push(def.create(makeApi(1, halfW, halfW)));
+    } else {
+      state.games.push(def.create(makeApi(0, 0, view.w)));
+    }
   } catch (e) {
     console.error(e);
+    state.games = [];
     showToast('No s\'ha pogut iniciar el joc.');
     showScreen('menu');
     return;
   }
   state.phase = 'countdown';
   state.cdT = 3.2; state.cdLast = 99;
-  coachSay(def.howto, 'happy', 5200);
+  coachSay(0, def.howto, 'happy', 5200);
+  if (two) coachSay(1, 'Jugador 2, preparat! Es juga a la meitat dreta de la pantalla.', 'cheer', 3600);
   state.last = performance.now();
 }
 
@@ -352,50 +465,72 @@ function finishGame() {
   state.phase = 'over';
   $('#countdown').className = 'countdown hidden';
   const def = state.gameDef;
-  const score = Math.max(0, Math.floor(state.score));
-  let stars = 0;
-  for (const th of def.stars) if (score >= th) stars++;
-  const prevBest = bestOf(def.id);
-  const isBest = score > prevBest;
-  if (isBest) setBest(def.id, score);
-
-  $('#results-title').textContent = ['Ho has intentat!', 'Bona feina!', 'Molt bé!', 'Espectacular!'][stars];
-  $('#results-score').textContent = String(score);
+  const two = state.games.length === 2;
+  const scores = [Math.floor(state.scores[0]), Math.floor(state.scores[1])].map((s) => Math.max(0, s));
+  const starsOf = (sc) => def.stars.reduce((n, th) => n + (sc >= th ? 1 : 0), 0);
   const starsEl = $('#results-stars');
-  starsEl.innerHTML = '';
-  for (let i = 0; i < 3; i++) {
-    const s = document.createElement('span');
-    s.className = 'star' + (i < stars ? ' on' : '');
-    s.textContent = '★';
-    s.style.animationDelay = (0.15 + i * 0.2) + 's';
-    starsEl.appendChild(s);
-  }
-  $('#results-best').textContent = (isBest && score > 0)
-    ? `🎉 Nou rècord! Abans eren ${prevBest} punts.`
-    : `🏆 Rècord: ${Math.max(prevBest, score)} punts`;
+  const scoreBig = $('.score-big');
+  const bestEl = $('#results-best');
+  const duoEl = $('#results-duo');
 
-  const mood = stars >= 1 ? 'cheer' : 'happy';
-  const line = stars === 3 ? 'Uau! Ets una màquina! Tres estrelles!'
-    : stars === 2 ? pick(['Molt bé! Quasi ho tens perfecte!', 'Quin ritme! M\'encanta!'])
-    : stars === 1 ? pick(['Bona feina! Segueix així!', 'Ho has fet genial!'])
-    : pick(['Ho has intentat! La propera anirà millor.', 'No et rendeixis! Torna-ho a provar!']);
-  setMascot($('#results-mascot'), mood, line);
-  if (stars >= 2) sfx.cheer(); else sfx.good();
+  if (two) {
+    const s1 = scores[0], s2 = scores[1];
+    const st = (k) => '★'.repeat(k) + '<span class="dim">' + '★'.repeat(3 - k) + '</span>';
+    starsEl.hidden = true; scoreBig.hidden = true; bestEl.hidden = true;
+    duoEl.hidden = false;
+    duoEl.innerHTML =
+      `<div class="duo-card p1"><div class="duo-name">👤 JUGADOR 1 · ESQUERRA</div><div class="duo-score">${s1}</div><div class="duo-stars">${st(starsOf(s1))}</div></div>` +
+      `<div class="duo-card p2"><div class="duo-name">👤 JUGADOR 2 · DRETA</div><div class="duo-score">${s2}</div><div class="duo-stars">${st(starsOf(s2))}</div></div>`;
+    const winner = s1 === s2 ? 0 : (s1 > s2 ? 1 : 2);
+    $('#results-title').textContent = winner === 0 ? '🤝 Empat!' : '🏆 Guanya el Jugador ' + winner + '!';
+    setMascot($('#results-mascot'), 'cheer', winner === 0
+      ? pick(['Quin duel! Heu empatat!', 'Igualats! Això sí que és un partit!'])
+      : pick(['Quin partidàs! Enhorabona al guanyador!', 'Mare meva, quin nivell! Bona feina als dos!', 'Això ha estat una final de campionat!']));
+    sfx.cheer();
+  } else {
+    const score = scores[0];
+    const stars = starsOf(score);
+    const prevBest = bestOf(def.id);
+    const isBest = score > prevBest;
+    if (isBest) setBest(def.id, score);
+    starsEl.hidden = false; scoreBig.hidden = false; bestEl.hidden = false;
+    duoEl.hidden = true; duoEl.innerHTML = '';
+    $('#results-title').textContent = ['Ho has intentat!', 'Bona feina!', 'Molt bé!', 'Espectacular!'][stars];
+    $('#results-score').textContent = String(score);
+    starsEl.innerHTML = '';
+    for (let i = 0; i < 3; i++) {
+      const s = document.createElement('span');
+      s.className = 'star' + (i < stars ? ' on' : '');
+      s.textContent = '★';
+      s.style.animationDelay = (0.15 + i * 0.2) + 's';
+      starsEl.appendChild(s);
+    }
+    bestEl.textContent = (isBest && score > 0)
+      ? `🎉 Nou rècord! Abans eren ${prevBest} punts.`
+      : `🏆 Rècord: ${Math.max(prevBest, score)} punts`;
+    const mood = stars >= 1 ? 'cheer' : 'happy';
+    const line = stars === 3 ? 'Uau! Ets una màquina! Tres estrelles!'
+      : stars === 2 ? pick(['Molt bé! Quasi ho tens perfecte!', 'Quin ritme! M\'encanta!'])
+      : stars === 1 ? pick(['Bona feina! Segueix així!', 'Ho has fet genial!'])
+      : pick(['Ho has intentat! La propera anirà millor.', 'No et rendeixis! Torna-ho a provar!']);
+    setMascot($('#results-mascot'), mood, line);
+    if (stars >= 2) sfx.cheer(); else sfx.good();
+  }
   buildMenu();
   showScreen('results');
 }
 
 function quitGame() {
-  state.game = null; state.phase = 'idle';
-  particles.clear();
+  state.games = []; state.phase = 'idle';
+  pParticles.forEach((p) => p.clear());
   $('#countdown').className = 'countdown hidden';
   $('#tv-overlay').hidden = true;
   if (state.mode === 'tv' && state.tvStatus !== 'live') showScreen('tv'); else showScreen('menu');
   updateModeUI();
 }
 function backToMenu() {
-  state.game = null; state.phase = 'idle';
-  particles.clear();
+  state.games = []; state.phase = 'idle';
+  pParticles.forEach((p) => p.clear());
   if (state.mode === 'tv' && state.tvStatus !== 'live') showScreen('tv'); else showScreen('menu');
   updateModeUI();
 }
@@ -408,7 +543,6 @@ function takePhoto() {
   x.fillStyle = '#062a4a'; x.fillRect(0, 0, W, H);
   drawVideoCover(x, video, W, H);
   try { x.drawImage(canvas, 0, 0, W, H); } catch (e) { /* ignore */ }
-  // petit segell amb en Pop
   x.save();
   x.font = `900 ${Math.round(H * 0.07)}px "Baloo 2", "Nunito", "Segoe UI", system-ui, sans-serif`;
   x.fillStyle = 'rgba(255,210,31,0.95)';
@@ -441,10 +575,26 @@ function drawVideoCover(x, v, W, H) {
 
 /* ---------- Entrades ---------- */
 $$('.mode-btn').forEach((b) => b.addEventListener('click', () => {
-  sfx.unlock();
+  wakeAudio();
   if (b.dataset.mode === 'tv') switchToTv(); else switchToSolo();
 }));
 
+$$('.player-btn').forEach((b) => b.addEventListener('click', () => {
+  wakeAudio();
+  state.players = b.dataset.players === '2' ? 2 : 1;
+  try { localStorage.setItem('poptoy.players', String(state.players)); } catch (e) { /* ignore */ }
+  updatePlayersUI();
+  const m = $('#menu-mascot');
+  if (m) {
+    setMascot(m, state.players === 2 ? 'cheer' : 'happy', state.players === 2
+      ? 'Dos jugadors! A veure qui guanya… El J1 a l\'esquerra i el J2 a la dreta!'
+      : 'Un jugador! Doncs endavant, a fer punts!');
+  }
+}));
+try { state.players = localStorage.getItem('poptoy.players') === '2' ? 2 : 1; } catch (e) { /* ignore */ }
+updatePlayersUI();
+
+/* Sensibilitat */
 const settings = { sens: 1 };
 try { settings.sens = clamp(parseFloat(localStorage.getItem('poptoy.sens') || '1') || 1, 0.6, 1.6); } catch (e) { /* ignore */ }
 const sensEl = $('#sens');
@@ -458,16 +608,35 @@ sensEl.addEventListener('input', () => {
   try { localStorage.setItem('poptoy.sens', String(settings.sens)); } catch (e) { /* ignore */ }
 });
 
-function updateSoundBtn() { $('#btn-sound').textContent = sfx.muted ? '🔇 So apagat' : '🔊 So activat'; }
+/* Efectes de so */
+function updateSoundBtn() { $('#btn-sound').textContent = sfx.muted ? '🔇 Efectes apagats' : '🔊 Efectes activats'; }
 updateSoundBtn();
 $('#btn-sound').addEventListener('click', () => {
-  sfx.unlock();
+  wakeAudio();
   sfx.setMuted(!sfx.muted);
   try { localStorage.setItem('poptoy.muted', sfx.muted ? '1' : '0'); } catch (e) { /* ignore */ }
   updateSoundBtn();
   if (!sfx.muted) sfx.pop(40);
 });
 
+/* Música ambiental */
+function updateMusicBtn() {
+  const b = $('#btn-music');
+  if (b) b.textContent = music.enabled ? '🎵 Música activada' : '🔇 Música apagada';
+}
+updateMusicBtn();
+const mvol = $('#music-vol');
+if (mvol) {
+  mvol.value = String(music.volume);
+  mvol.addEventListener('input', () => { wakeAudio(); music.setVolume(parseFloat(mvol.value)); });
+}
+$('#btn-music').addEventListener('click', () => {
+  wakeAudio();
+  music.setEnabled(!music.enabled);
+  updateMusicBtn();
+});
+
+/* Ajuda */
 $('#btn-help').addEventListener('click', () => { $('#modal-help').hidden = false; });
 $('#btn-help-close').addEventListener('click', () => { $('#modal-help').hidden = true; });
 $('#modal-help').addEventListener('click', (e) => { if (e.target.id === 'modal-help') $('#modal-help').hidden = true; });
@@ -491,12 +660,14 @@ window.addEventListener('pointermove', (e) => {
   motion.pulse(e.clientX, e.clientY, 0.95, e.pointerType === 'mouse' ? 46 : 58);
 }, { passive: true });
 window.addEventListener('pointerdown', (e) => {
+  wakeAudio();
   if (state.screen !== 'game' || state.phase !== 'playing') return;
   if (e.target && e.target.closest && e.target.closest('button')) return;
   motion.pulse(e.clientX, e.clientY, 1, e.pointerType === 'mouse' ? 56 : 64);
 }, { passive: true });
 
 window.addEventListener('keydown', (e) => {
+  wakeAudio();
   if (e.key === 'Escape') {
     if (!$('#modal-help').hidden) { $('#modal-help').hidden = true; return; }
     if (state.screen === 'game') quitGame();
@@ -506,7 +677,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (state.screen === 'menu' && /^[1-9]$/.test(e.key)) {
     const g = GAMES[Number(e.key) - 1];
-    if (g) { if (state.mode === 'tv' && state.tvStatus !== 'live') return; sfx.unlock(); startGame(g); }
+    if (g) { if (state.mode === 'tv' && state.tvStatus !== 'live') return; startGame(g); }
   }
 });
 

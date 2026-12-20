@@ -1,5 +1,6 @@
 /* Detector de moviment estil EyeToy: compara fotogrames en una graella petita.
-   Tambe accepta "polsos" de punter (ratoli / dit) per jugar sense camera. */
+   Tambe accepta "polsos" de punter (ratoli / dit) per jugar sense camera.
+   Calcula l'energia total i la de cada meitat de la pantalla (per al mode 2 jugadors). */
 export function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
 export class Motion {
@@ -12,6 +13,9 @@ export class Motion {
     this.heat = new Float32Array(96 * 72);
     this.now = new Float32Array(96 * 72);
     this.energy = 0; this.energyFast = 0; this.energySmooth = 0;
+    this.energyL = 0; this.energyR = 0;
+    this.energyFastL = 0; this.energyFastR = 0;
+    this.energySmoothL = 0; this.energySmoothR = 0;
     this.baseThreshold = 26; this.sensitivity = 1;
     this.W = 0; this.H = 0;
     this.va = 16 / 9;
@@ -25,6 +29,9 @@ export class Motion {
     this.prev = null;
     this.heat.fill(0); this.now.fill(0);
     this.energy = 0; this.energyFast = 0; this.energySmooth = 0;
+    this.energyL = 0; this.energyR = 0;
+    this.energyFastL = 0; this.energyFastR = 0;
+    this.energySmoothL = 0; this.energySmoothR = 0;
     this.pulses.length = 0;
   }
   pulse(px, py, strength = 1, r = 52) {
@@ -40,9 +47,7 @@ export class Motion {
   }
   update(dt) {
     dt = clamp(dt || 0.016, 0.001, 0.05);
-    const aw = this.aw, ah = this.ah, N = aw * ah;
     const decay = Math.exp(-dt * 2.4);
-    const heat = this.heat, now = this.now;
     const video = this.video;
     const hasFrame = video && video.readyState >= 2 && video.videoWidth > 0;
 
@@ -51,21 +56,23 @@ export class Motion {
       this.va = vw / vh;
       const wantH = clamp(Math.round(96 * vh / vw), 24, 96);
       if (wantH !== this.ah) this.resize(96, wantH);
+      const aw = this.aw, ah = this.ah;
       const c = this.ctx;
       c.save();
       c.setTransform(1, 0, 0, 1, 0, 0);
-      c.clearRect(0, 0, this.aw, this.ah);
-      c.translate(this.aw, 0); c.scale(-1, 1);
-      c.drawImage(video, 0, 0, this.aw, this.ah);
+      c.clearRect(0, 0, aw, ah);
+      c.translate(aw, 0); c.scale(-1, 1);
+      c.drawImage(video, 0, 0, aw, ah);
       c.restore();
-      const data = c.getImageData(0, 0, this.aw, this.ah).data;
-      const n2 = this.aw * this.ah;
+      const data = c.getImageData(0, 0, aw, ah).data;
+      const n2 = aw * ah;
       if (!this.g || this.g.length !== n2) this.g = new Float32Array(n2);
       const g = this.g;
       for (let i = 0; i < n2; i++) {
         const j = i * 4;
         g[i] = data[j] * 0.299 + data[j + 1] * 0.587 + data[j + 2] * 0.114;
       }
+      const heat = this.heat, now = this.now;
       if (!this.prev || this.prev.length !== n2) {
         this.prev = Float32Array.from(g);
         now.fill(0);
@@ -84,14 +91,14 @@ export class Motion {
           for (let i = 0; i < n2; i++) heat[i] *= decay;
         } else {
           for (let i = 0; i < n2; i++) {
-            const h = heat[i] * decay, n = now[i];
-            heat[i] = n > h ? n : h;
+            const h = heat[i] * decay, nn = now[i];
+            heat[i] = nn > h ? nn : h;
           }
         }
         prev.set(g);
       }
     } else {
-      for (let i = 0; i < N; i++) { heat[i] *= decay; now[i] = 0; }
+      for (let i = 0; i < this.heat.length; i++) { this.heat[i] *= decay; this.now[i] = 0; }
     }
 
     // Polsos del punter (ratoli / dit): tambe compten com a moviment.
@@ -99,28 +106,47 @@ export class Motion {
       this._layout();
       const list = this.pulses; this.pulses = [];
       for (const pu of list) {
-        const g = this.screenToGrid(pu.px, pu.py);
+        const gp = this.screenToGrid(pu.px, pu.py);
         const rxc = Math.max(1, pu.r * this.aw / this.dispW);
         const ryc = Math.max(1, pu.r * this.ah / this.dispH);
-        const x0 = Math.max(0, Math.floor(g.x - rxc)), x1 = Math.min(this.aw - 1, Math.ceil(g.x + rxc));
-        const y0 = Math.max(0, Math.floor(g.y - ryc)), y1 = Math.min(this.ah - 1, Math.ceil(g.y + ryc));
+        const x0 = Math.max(0, Math.floor(gp.x - rxc)), x1 = Math.min(this.aw - 1, Math.ceil(gp.x + rxc));
+        const y0 = Math.max(0, Math.floor(gp.y - ryc)), y1 = Math.min(this.ah - 1, Math.ceil(gp.y + ryc));
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-          const nx = (x - g.x) / rxc, ny = (y - g.y) / ryc;
+          const nx = (x - gp.x) / rxc, ny = (y - gp.y) / ryc;
           const d2 = nx * nx + ny * ny;
           if (d2 >= 1) continue;
           const v = pu.strength * (1 - d2);
-          const i = y * aw + x;
-          if (v > now[i]) now[i] = v;
-          if (v > heat[i]) heat[i] = v;
+          const i = y * this.aw + x;
+          if (v > this.now[i]) this.now[i] = v;
+          if (v > this.heat[i]) this.heat[i] = v;
         }
       }
     }
 
-    let sum = 0;
-    for (let i = 0; i < N; i++) sum += this.heat[i];
-    this.energy = sum / N;
-    this.energyFast += (this.energy - this.energyFast) * (1 - Math.exp(-dt * 10));
-    this.energySmooth += (this.energy - this.energySmooth) * (1 - Math.exp(-dt * 3));
+    // Energia total i per meitats (esquerra / dreta de la pantalla).
+    this._layout();
+    const heat = this.heat, now = this.now;
+    const aw = this.aw, ah = this.ah, N = aw * ah;
+    const mid = (this.W || 1) / 2;
+    let sum = 0, sumL = 0, sumR = 0, nL = 0, nR = 0;
+    for (let y = 0; y < ah; y++) {
+      for (let x = 0; x < aw; x++) {
+        const v = heat[y * aw + x];
+        sum += v;
+        const sx = this.offX + (1 - (x + 0.5) / aw) * this.dispW;
+        if (sx < mid) { sumL += v; nL++; } else { sumR += v; nR++; }
+      }
+    }
+    this.energy = N ? sum / N : 0;
+    this.energyL = nL ? sumL / nL : 0;
+    this.energyR = nR ? sumR / nR : 0;
+    const kf = 1 - Math.exp(-dt * 10), ks = 1 - Math.exp(-dt * 3);
+    this.energyFast += (this.energy - this.energyFast) * kf;
+    this.energySmooth += (this.energy - this.energySmooth) * ks;
+    this.energyFastL += (this.energyL - this.energyFastL) * kf;
+    this.energyFastR += (this.energyR - this.energyFastR) * kf;
+    this.energySmoothL += (this.energyL - this.energySmoothL) * ks;
+    this.energySmoothR += (this.energyR - this.energySmoothR) * ks;
   }
 
   _layout() {

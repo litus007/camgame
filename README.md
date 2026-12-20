@@ -14,6 +14,14 @@ La teva imatge de la càmera surt a la pantalla (com un mirall) i els jocs detec
 | 4 | 🛡️ Defensa del Pop | Atrapa els intrusos marins abans que arribin a la perla. Tres vides. |
 | 5 | ❄️ Mou-te i congela't | Mou el cos quan surt MOU-TE i queda't quiet quan surt CONGELA'T. Tres vides. |
 
+## Menú i extres
+
+- **Selector de jocs**: targetes grans amb el rècord de cada joc. També es pot triar amb les tecles 1–5.
+- **1 jugador o 2 jugadors**: botó al menú. En mode 2 jugadors la pantalla es parteix en dos: el Jugador 1 juga a l'esquerra i el Jugador 2 a la dreta, cada un es mou a la seva meitat. Cada joc corre per separat per a cada jugador (puntuació, vides i mascota pròpies) i al final surt el guanyador amb les estrelles de cada un.
+- **Música ambiental**: música generativa suau (pads, baix, arpegi amb eco) amb botó per engegar-la o apagar-la i un regulador de volum. Es recorda entre sessions.
+- **Efectes de so** amb botó per apagar-los, i **sensibilitat** de la càmera ajustable.
+- **Foto** al final de cada partida i ajuda integrada («Com es juga»).
+
 ## Tres maneres de jugar
 
 1. **Juga aquí** (un aparell fa de càmera i de pantalla): mòbil, tauleta, portàtil o ordinador amb càmera frontal. La imatge de la càmera queda al fons i el joc es dibuixa a sobre.

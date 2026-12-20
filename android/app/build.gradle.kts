@@ -16,6 +16,7 @@ tasks.named("preBuild") { dependsOn(syncWebAssets) }
 android {
     namespace = "com.esportsmagics.poptoy"
     compileSdk = 34
+    buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "com.esportsmagics.poptoy"

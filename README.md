@@ -50,24 +50,44 @@ Notes:
 - Si la Wi-Fi té aïllament de clients (algunes xarxes de centres o hotels), els aparells no es veuran entre ells. Es pot fer servir un punt d'accés mòbil o una altra Wi-Fi.
 - La imatge no surt d'aquest espai: en mode sol no s'envia enlloc, i en mode TV va del mòbil a la TV directament per la xarxa local.
 
-## App per a Google TV / Android TV
+## App per a Google TV / Android TV (sense ordinador)
 
-A la carpeta `android/` hi ha una app nativa (Kotlin + WebView) per instal·lar-la a Google TV. La web de PopToy va dins de l'APK, així que l'app funciona sola per al mode «Juga aquí» (amb una webcam USB o la càmera que tingui la TV) i per veure-hi el joc.
+A la carpeta `android/` hi ha una app nativa (Kotlin + WebView) per a Google TV. **L'app porta tot el necessari a dins**: la web de PopToy i un petit servidor HTTPS local que s'engega a la mateixa TV. Així, per jugar amb el mòbil com a càmera, només cal que la TV i el mòbil siguin a la mateixa Wi-Fi. No cal cap ordinador pel mig.
 
-Per compilar-la cal Android Studio (o Gradle amb l'SDK d'Android):
+Com funciona:
 
-1. Obre la carpeta `android/` amb Android Studio.
-2. Deixa que sincronitzi (baixarà Gradle i l'Android SDK).
-3. `Build → Build Bundle(s) / APK(s) → Build APK(s)`. El fitxer surt a `android/app/build/outputs/apk/debug/app-debug.apk`.
-4. Instal·la'l a la TV. Amb la TV a la mateixa Wi-Fi i el depurament ADB activat: `adb connect <IP-TV>:5555` i `adb install app-debug.apk`. També es pot passar l'APK amb una memòria USB i un instal·lador de fitxers.
+1. Obres l'app a la TV. L'app engega el servidor local (port 3000, o el següent lliure fins al 3010) i carrega el joc.
+2. Tria **«Juga a la TV amb el mòbil»**. La TV mostra un codi QR i una adreça com `https://192.168.0.25:3000/camera.html?room=ABCD`.
+3. Al mòbil (mateixa Wi-Fi), escaneja el QR o escriu l'adreça. Si surt l'avís de seguretat, toca «Avançat → Continua».
+4. Prem «Activa la càmera i connecta» i posa el mòbil mirant-te. El vídeo va del mòbil a la TV directament per la Wi-Fi (WebRTC) i el joc es veu a la TV.
+5. Tria un joc amb el comandament (focus + OK, o tecles 1–5).
+
+Altres detalls:
+
+- El certificat HTTPS és propi i va dins l'app (`res/raw/poptoy.p12`). És el que permet que el navegador del mòbil deixi usar la càmera.
+- La tecla **MENU** del comandament recarrega la pantalla d'inici de l'app.
+- El boto enrere navega enrere dins la web o surt de l'app.
+- El mode «Juga aquí» també funciona a la TV si hi ha una càmera o webcam connectada. Si no n'hi ha, es pot jugar amb el ratolí o el punter del comandament.
+
+### Compilar l'APK
+
+Cal Android Studio (recomanat) o un JDK 17 + l'Android SDK. El projecte ja porta el Gradle wrapper.
+
+Amb Android Studio:
+
+1. Obre la carpeta `android/` amb Android Studio i deixa que sincronitzi.
+2. `Build → Build Bundle(s) / APK(s) → Build APK(s)`. L'APK surt a `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+Des de la línia de comandes (amb `JAVA_HOME` apuntant a un JDK 17 i `ANDROID_HOME` a l'SDK):
+
+```bash
+cd android
+./gradlew assembleDebug        # Windows: gradlew.bat assembleDebug
+```
+
+Instal·lar l'APK a la TV (amb el depurament ADB activat): `adb connect <IP-TV>:5555` i `adb install app-debug.apk`. També es pot passar l'APK amb una memòria USB i un instal·lador de fitxers.
 
 Abans de compilar, Gradle copia tot sol la web (`index.html`, `camera.html`, `css`, `js`, `vendor`, `icons`) dins de `android/app/src/main/assets/www`.
-
-Com funciona l'app:
-
-- Obre la web local amb un WebView a pantalla completa i dona permís de càmera a la pàgina.
-- El comandament funciona amb el focus (les targetes de joc són botons) i les tecles 1–5.
-- **Mode «TV + mòbil» dins l'app**: prem la tecla **MENU** del comandament, escriu l'adreça del servidor PopToy que tinguis engegat a l'ordinador (per exemple `https://192.168.0.10:3000`) i prem «Carrega». L'app obre aquella adreça i ja pots fer servir el mòbil com a càmera. Per tornar al joc que va dins l'app, prem MENU i «Joc de l'app».
 
 ## Estructura
 
@@ -84,7 +104,9 @@ js/octopus.js      En Pop en SVG (amb estats d'ànim)
 js/audio.js        Sons sintetitzats amb WebAudio
 js/games/          Els cinc minijocs
 vendor/qrcode.js   Generador de codis QR (llicència MIT)
-android/           App Android / Google TV (Kotlin + WebView, Gradle)
+android/           App Android / Google TV (Kotlin + WebView, Gradle wrapper)
+  .../LocalServer.kt   Servidor HTTPS local dins l'app (web + senyals mobil-TV)
+  .../MainActivity.kt  WebView a pantalla completa, permisos i comandament
 ```
 
 ## Afegir un minijoc nou

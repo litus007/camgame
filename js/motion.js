@@ -1,0 +1,190 @@
+/* Detector de moviment estil EyeToy: compara fotogrames en una graella petita.
+   Tambe accepta "polsos" de punter (ratoli / dit) per jugar sense camera. */
+export function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+export class Motion {
+  constructor() {
+    this.video = null;
+    this.aw = 96; this.ah = 72;
+    this.cv = document.createElement('canvas'); this.cv.width = 96; this.cv.height = 72;
+    this.ctx = this.cv.getContext('2d', { willReadFrequently: true });
+    this.g = null; this.prev = null;
+    this.heat = new Float32Array(96 * 72);
+    this.now = new Float32Array(96 * 72);
+    this.energy = 0; this.energyFast = 0; this.energySmooth = 0;
+    this.baseThreshold = 26; this.sensitivity = 1;
+    this.W = 0; this.H = 0;
+    this.va = 16 / 9;
+    this.dispW = 1; this.dispH = 1; this.offX = 0; this.offY = 0;
+    this.pulses = [];
+  }
+  attach(video) { this.video = video; this.prev = null; this.reset(); }
+  setViewport(w, h) { this.W = w; this.H = h; }
+  setSensitivity(s) { this.sensitivity = clamp(s, 0.3, 3); }
+  reset() {
+    this.prev = null;
+    this.heat.fill(0); this.now.fill(0);
+    this.energy = 0; this.energyFast = 0; this.energySmooth = 0;
+    this.pulses.length = 0;
+  }
+  pulse(px, py, strength = 1, r = 52) {
+    this.pulses.push({ px, py, strength, r });
+    if (this.pulses.length > 24) this.pulses.shift();
+  }
+  resize(aw, ah) {
+    this.aw = aw; this.ah = ah;
+    this.cv.width = aw; this.cv.height = ah;
+    const n = aw * ah;
+    this.heat = new Float32Array(n); this.now = new Float32Array(n);
+    this.g = null; this.prev = null;
+  }
+  update(dt) {
+    dt = clamp(dt || 0.016, 0.001, 0.05);
+    const aw = this.aw, ah = this.ah, N = aw * ah;
+    const decay = Math.exp(-dt * 2.4);
+    const heat = this.heat, now = this.now;
+    const video = this.video;
+    const hasFrame = video && video.readyState >= 2 && video.videoWidth > 0;
+
+    if (hasFrame) {
+      const vw = video.videoWidth, vh = video.videoHeight;
+      this.va = vw / vh;
+      const wantH = clamp(Math.round(96 * vh / vw), 24, 96);
+      if (wantH !== this.ah) this.resize(96, wantH);
+      const c = this.ctx;
+      c.save();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, this.aw, this.ah);
+      c.translate(this.aw, 0); c.scale(-1, 1);
+      c.drawImage(video, 0, 0, this.aw, this.ah);
+      c.restore();
+      const data = c.getImageData(0, 0, this.aw, this.ah).data;
+      const n2 = this.aw * this.ah;
+      if (!this.g || this.g.length !== n2) this.g = new Float32Array(n2);
+      const g = this.g;
+      for (let i = 0; i < n2; i++) {
+        const j = i * 4;
+        g[i] = data[j] * 0.299 + data[j + 1] * 0.587 + data[j + 2] * 0.114;
+      }
+      if (!this.prev || this.prev.length !== n2) {
+        this.prev = Float32Array.from(g);
+        now.fill(0);
+        for (let i = 0; i < n2; i++) heat[i] *= decay;
+      } else {
+        const prev = this.prev;
+        const thr = this.baseThreshold / this.sensitivity;
+        let changed = 0;
+        for (let i = 0; i < n2; i++) {
+          const d = Math.abs(g[i] - prev[i]);
+          if (d > thr) { changed++; now[i] = Math.min(1, 0.45 + (d - thr) / 70); }
+          else now[i] = 0;
+        }
+        if (changed / n2 > 0.62) {
+          now.fill(0);
+          for (let i = 0; i < n2; i++) heat[i] *= decay;
+        } else {
+          for (let i = 0; i < n2; i++) {
+            const h = heat[i] * decay, n = now[i];
+            heat[i] = n > h ? n : h;
+          }
+        }
+        prev.set(g);
+      }
+    } else {
+      for (let i = 0; i < N; i++) { heat[i] *= decay; now[i] = 0; }
+    }
+
+    // Polsos del punter (ratoli / dit): tambe compten com a moviment.
+    if (this.pulses.length) {
+      this._layout();
+      const list = this.pulses; this.pulses = [];
+      for (const pu of list) {
+        const g = this.screenToGrid(pu.px, pu.py);
+        const rxc = Math.max(1, pu.r * this.aw / this.dispW);
+        const ryc = Math.max(1, pu.r * this.ah / this.dispH);
+        const x0 = Math.max(0, Math.floor(g.x - rxc)), x1 = Math.min(this.aw - 1, Math.ceil(g.x + rxc));
+        const y0 = Math.max(0, Math.floor(g.y - ryc)), y1 = Math.min(this.ah - 1, Math.ceil(g.y + ryc));
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+          const nx = (x - g.x) / rxc, ny = (y - g.y) / ryc;
+          const d2 = nx * nx + ny * ny;
+          if (d2 >= 1) continue;
+          const v = pu.strength * (1 - d2);
+          const i = y * aw + x;
+          if (v > now[i]) now[i] = v;
+          if (v > heat[i]) heat[i] = v;
+        }
+      }
+    }
+
+    let sum = 0;
+    for (let i = 0; i < N; i++) sum += this.heat[i];
+    this.energy = sum / N;
+    this.energyFast += (this.energy - this.energyFast) * (1 - Math.exp(-dt * 10));
+    this.energySmooth += (this.energy - this.energySmooth) * (1 - Math.exp(-dt * 3));
+  }
+
+  _layout() {
+    const W = this.W || 1, H = this.H || 1, va = this.va || 16 / 9;
+    if (W / H > va) { this.dispW = W; this.dispH = W / va; this.offX = 0; this.offY = (H - this.dispH) / 2; }
+    else { this.dispH = H; this.dispW = H * va; this.offX = (W - this.dispW) / 2; this.offY = 0; }
+  }
+  // Pantalla (px) -> graella (les mateixes coordenades que veu l'usuari, amb mirall).
+  screenToGrid(px, py) {
+    this._layout();
+    const u = (px - this.offX) / this.dispW, v = (py - this.offY) / this.dispH;
+    return { x: (1 - u) * this.aw - 0.5, y: v * this.ah - 0.5 };
+  }
+  // Graella -> pantalla (px).
+  gridToScreen(gx, gy) {
+    this._layout();
+    const u = 1 - (gx + 0.5) / this.aw, v = (gy + 0.5) / this.ah;
+    return { x: this.offX + u * this.dispW, y: this.offY + v * this.dispH };
+  }
+  // Mitjana de moviment dins d'un cercle de la pantalla (0..1).
+  sample(px, py, rPx, useNow = false) {
+    this._layout();
+    const src = useNow ? this.now : this.heat;
+    const g = this.screenToGrid(px, py);
+    if (g.x < -0.5 || g.y < -0.5 || g.x > this.aw - 0.5 || g.y > this.ah - 0.5) return 0;
+    const rx = Math.max(0.8, rPx * this.aw / this.dispW);
+    const ry = Math.max(0.8, rPx * this.ah / this.dispH);
+    const x0 = Math.max(0, Math.floor(g.x - rx)), x1 = Math.min(this.aw - 1, Math.ceil(g.x + rx));
+    const y0 = Math.max(0, Math.floor(g.y - ry)), y1 = Math.min(this.ah - 1, Math.ceil(g.y + ry));
+    let sum = 0, wsum = 0;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const nx = (x - g.x) / rx, ny = (y - g.y) / ry;
+      const d2 = nx * nx + ny * ny;
+      if (d2 >= 1) continue;
+      const w = 1 - d2 * 0.6;
+      sum += src[y * this.aw + x] * w; wsum += w;
+    }
+    return wsum > 0 ? sum / wsum : 0;
+  }
+  // Recorre les cel·les amb moviment actual (per fregar, per exemple).
+  forEachActiveNow(min, cb) {
+    this._layout();
+    const now = this.now, aw = this.aw, ah = this.ah, thr = min || 0.3;
+    const { offX, offY, dispW, dispH } = this;
+    for (let y = 0; y < ah; y++) {
+      const sy = offY + ((y + 0.5) / ah) * dispH;
+      for (let x = 0; x < aw; x++) {
+        const v = now[y * aw + x];
+        if (v >= thr) cb(offX + (1 - (x + 0.5) / aw) * dispW, sy, v);
+      }
+    }
+  }
+  centroid() {
+    this._layout();
+    const heat = this.heat, aw = this.aw, ah = this.ah;
+    const { offX, offY, dispW, dispH } = this;
+    let sx = 0, sy = 0, sw = 0;
+    for (let y = 0; y < ah; y++) {
+      const py = offY + ((y + 0.5) / ah) * dispH;
+      for (let x = 0; x < aw; x++) {
+        const v = heat[y * aw + x];
+        if (v > 0.12) { sw += v; sx += v * (offX + (1 - (x + 0.5) / aw) * dispW); sy += v * py; }
+      }
+    }
+    return sw > 0 ? { x: sx / sw, y: sy / sw, weight: sw } : null;
+  }
+}

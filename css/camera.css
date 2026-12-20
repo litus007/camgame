@@ -1,0 +1,70 @@
+:root { --yellow: #ffd21f; --ink: #06233d; --font: "Baloo 2", "Nunito", ui-rounded, "Segoe UI", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; font-family: var(--font); color: #fff; background: #04182c; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+
+#pv { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #04182c; }
+#pv.mirror { transform: scaleX(-1); }
+
+.veil {
+  position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px;
+  background: radial-gradient(900px 600px at 70% 0%, #0f5b93 0%, transparent 60%), linear-gradient(160deg, #062a4a, #03121f);
+  overflow-y: auto;
+}
+.veil[hidden] { display: none; }
+.phone-card {
+  width: min(440px, 100%); background: rgba(4,26,48,.82); border: 2px solid rgba(255,255,255,.18);
+  border-radius: 28px; padding: 26px 22px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.45);
+}
+.mini-logo { font-weight: 900; font-size: 34px; color: var(--yellow); letter-spacing: -1px; text-shadow: 0 3px 0 #0a3358; }
+.mini-logo span { color: #fff; }
+.phone-card h1 { margin: 6px 0 8px; font-size: 26px; font-weight: 900; }
+.phone-card p { margin: 0 0 18px; font-size: 15.5px; line-height: 1.45; color: #dff3ff; }
+.room-label { display: flex; flex-direction: column; gap: 6px; font-weight: 800; font-size: 14px; color: #9fd0f5; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 1px; }
+.room-label[hidden] { display: none; }
+.room-label input {
+  font-family: inherit; font-size: 34px; font-weight: 900; letter-spacing: .3em; text-align: center; text-transform: uppercase;
+  padding: 8px 10px; border-radius: 16px; border: 2px solid rgba(255,255,255,.25); background: rgba(0,0,0,.3); color: #fff; width: 100%;
+}
+.pbtn {
+  border: 2px solid rgba(255,255,255,.28); background: rgba(255,255,255,.12); color: #fff; font-weight: 800; font-size: 16px;
+  padding: 13px 20px; border-radius: 999px; cursor: pointer; font-family: inherit;
+}
+.pbtn:active { transform: scale(.97); }
+.pbtn.primary { width: 100%; background: var(--yellow); color: var(--ink); border-color: transparent; box-shadow: 0 5px 0 #c98600; font-size: 18px; padding: 15px 20px; }
+.err { margin: 14px 0 0; color: #ffb3b3; font-weight: 700; font-size: 14.5px; line-height: 1.4; }
+.err[hidden] { display: none; }
+
+.topbar {
+  position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 6;
+  display: flex; align-items: center; gap: 9px; max-width: 92vw;
+  background: rgba(4,24,44,.8); border: 2px solid rgba(255,255,255,.2); border-radius: 999px;
+  padding: 9px 16px; font-weight: 800; font-size: 14.5px; text-align: center; backdrop-filter: blur(6px);
+}
+.topbar[hidden] { display: none; }
+.topbar .dot { flex: 0 0 auto; width: 11px; height: 11px; border-radius: 50%; background: #ffd21f; animation: pulse 1.2s infinite; }
+.topbar[data-state="ok"] { background: rgba(6,70,44,.85); border-color: rgba(94,224,138,.65); }
+.topbar[data-state="ok"] .dot { background: #5ee08a; animation: none; }
+.topbar[data-state="bad"] { border-color: rgba(255,120,120,.6); }
+.topbar[data-state="bad"] .dot { background: #ff6b6b; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+
+.hint {
+  position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5;
+  margin: 0; width: max-content; max-width: 88vw; text-align: center; font-weight: 800; font-size: 14px;
+  background: rgba(4,24,44,.72); border-radius: 999px; padding: 8px 16px; color: #e6f4ff;
+}
+.hint[hidden] { display: none; }
+
+.controls {
+  position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 6;
+  display: flex; justify-content: center; gap: 10px; padding: 0 14px;
+}
+.controls[hidden] { display: none; }
+.controls .pbtn { background: rgba(4,24,44,.78); backdrop-filter: blur(6px); font-size: 14.5px; padding: 11px 16px; }
+
+@media (max-height: 420px) {
+  .phone-card { padding: 16px; }
+  .phone-card p { margin-bottom: 10px; font-size: 14px; }
+  .phone-card h1 { font-size: 21px; }
+}

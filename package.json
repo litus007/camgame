@@ -1,0 +1,10 @@
+{
+  "name": "poptoy",
+  "version": "1.0.0",
+  "description": "PopToy: minijocs estil EyeToy amb en Pop, el pop groc d'Esports Magics. C204mera + pantalla en un sol aparell o mobil + TV.",
+  "private": true,
+  "scripts": {
+    "start": "bun server.js",
+    "start:node": "node server.js"
+  }
+}

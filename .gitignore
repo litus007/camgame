@@ -1,0 +1,18 @@
+# Certificats locals (es generen sols en engegar el servidor)
+certs/
+
+# Android: assets generats al compilar i sortides de Gradle
+android/app/src/main/assets/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/*.iml
+*.apk
+*.aab
+
+# Sistema
+.DS_Store
+Thumbs.db
+node_modules/

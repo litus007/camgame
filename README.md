@@ -1,0 +1,92 @@
+# PopToy — minijocs estil EyeToy amb en Pop
+
+Espai de minijocs controlats amb la càmera, inspirat en l'EyeToy de PlayStation 2 i amb la mascota del casal d'Esports Màgics: **en Pop**, un pop groc molt simpàtic.
+
+La teva imatge de la càmera surt a la pantalla (com un mirall) i els jocs detecten on et mous. La càmera només mou les animacions: no cal cap comandament.
+
+## Minijocs
+
+| # | Joc | Com es juga |
+|---|-----|-------------|
+| 1 | 🧽 Neteja el vidre | Frega amb les mans per treure la brutícia del vidre. |
+| 2 | 🫧 Bombolles boges | Peta les bombolles amb el moviment. Les daurades valen més. |
+| 3 | ⚽ La pilota màgica | Mantén la pilota enlaire amb cops de mà. Tres vides. |
+| 4 | 🛡️ Defensa del Pop | Atrapa els intrusos marins abans que arribin a la perla. Tres vides. |
+| 5 | ❄️ Mou-te i congela't | Mou el cos quan surt MOU-TE i queda't quiet quan surt CONGELA'T. Tres vides. |
+
+## Tres maneres de jugar
+
+1. **Juga aquí** (un aparell fa de càmera i de pantalla): mòbil, tauleta, portàtil o ordinador amb càmera frontal. La imatge de la càmera queda al fons i el joc es dibuixa a sobre.
+2. **TV + mòbil**: la TV (o un ordinador connectat a la TV) obre la pantalla gran i mostra un codi QR i una adreça. El mòbil obre aquesta adreça, fa servir la seva càmera i envia el vídeo a la TV per la Wi-Fi (WebRTC, directe entre els dos aparells). El joc es veu a la TV amb la imatge del mòbil.
+3. **Sense càmera**: si no hi ha càmera o no hi ha permís, també es pot jugar movent el ratolí o el dit.
+
+## Engegar-ho
+
+Cal tenir la carpeta a l'ordinador de casa (o un portàtil) i executar el servidor local:
+
+```bash
+bun server.js
+# o bé, si tens Node.js:
+node server.js
+```
+
+El servidor mostra les adreces per obrir-ho:
+
+- En aquest aparell: `https://localhost:3000`
+- Des del mòbil o la TV: `https://192.168.x.x:3000` (la teva IP de la Wi-Fi)
+
+La primera vegada es crea un certificat local a `certs/` amb `openssl` perquè la càmera funcioni també des del mòbil. El navegador avisarà que el certificat no és de confiança: cal tocar «Avançat» i «Continua» (una vegada per aparell). Si el port 3000 està ocupat: `PORT=3001 bun server.js`.
+
+### Mode TV + mòbil, pas a pas
+
+1. A la TV (navegador de la TV, un Chromecast amb pantalla o un portàtil connectat a la TV), obre `https://<IP>:3000` i tria **«Juga a la TV amb el mòbil»**.
+2. Al mòbil (mateixa Wi-Fi), escaneja el QR o escriu l'adreça que surt. Prem **«Activa la càmera i connecta»** i posa el mòbil mirant-te.
+3. Quan la TV diu «Mòbil connectat!», tria un joc amb el comandament, el ratolí o les tecles 1–5.
+
+Notes:
+
+- La càmera del navegador només es pot usar amb `https` o a `localhost`. Per això el servidor crea el certificat.
+- Google TV no porta navegador de sèrie: es pot fer servir un navegador de la botiga (per exemple TV Bro) o obrir la pàgina des d'un portàtil/Chromebook connectat a la TV o amb Chromecast.
+- Si la Wi-Fi té aïllament de clients (algunes xarxes de centres o hotels), els aparells no es veuran entre ells. Es pot fer servir un punt d'accés mòbil o una altra Wi-Fi.
+- La imatge no surt d'aquest espai: en mode sol no s'envia enlloc, i en mode TV va del mòbil a la TV directament per la xarxa local.
+
+## App per a Google TV / Android TV
+
+A la carpeta `android/` hi ha una app nativa (Kotlin + WebView) per instal·lar-la a Google TV. La web de PopToy va dins de l'APK, així que l'app funciona sola per al mode «Juga aquí» (amb una webcam USB o la càmera que tingui la TV) i per veure-hi el joc.
+
+Per compilar-la cal Android Studio (o Gradle amb l'SDK d'Android):
+
+1. Obre la carpeta `android/` amb Android Studio.
+2. Deixa que sincronitzi (baixarà Gradle i l'Android SDK).
+3. `Build → Build Bundle(s) / APK(s) → Build APK(s)`. El fitxer surt a `android/app/build/outputs/apk/debug/app-debug.apk`.
+4. Instal·la'l a la TV. Amb la TV a la mateixa Wi-Fi i el depurament ADB activat: `adb connect <IP-TV>:5555` i `adb install app-debug.apk`. També es pot passar l'APK amb una memòria USB i un instal·lador de fitxers.
+
+Abans de compilar, Gradle copia tot sol la web (`index.html`, `camera.html`, `css`, `js`, `vendor`, `icons`) dins de `android/app/src/main/assets/www`.
+
+Com funciona l'app:
+
+- Obre la web local amb un WebView a pantalla completa i dona permís de càmera a la pàgina.
+- El comandament funciona amb el focus (les targetes de joc són botons) i les tecles 1–5.
+- **Mode «TV + mòbil» dins l'app**: prem la tecla **MENU** del comandament, escriu l'adreça del servidor PopToy que tinguis engegat a l'ordinador (per exemple `https://192.168.0.10:3000`) i prem «Carrega». L'app obre aquella adreça i ja pots fer servir el mòbil com a càmera. Per tornar al joc que va dins l'app, prem MENU i «Joc de l'app».
+
+## Estructura
+
+```
+server.js          Servidor local: fitxers estàtics + senyals (long-poll) per a WebRTC
+index.html         App principal (menú, TV, joc, resultats)
+camera.html        Pàgina del mòbil que fa de càmera
+css/               Estils
+js/main.js         Estat, bucle de joc, HUD, resultats, foto
+js/motion.js       Detecció de moviment (diferència entre fotogrames en una graella)
+js/net.js          Senyals i connexió WebRTC mòbil ↔ TV
+js/camera.js       Lògica del mòbil càmera
+js/octopus.js      En Pop en SVG (amb estats d'ànim)
+js/audio.js        Sons sintetitzats amb WebAudio
+js/games/          Els cinc minijocs
+vendor/qrcode.js   Generador de codis QR (llicència MIT)
+android/           App Android / Google TV (Kotlin + WebView, Gradle)
+```
+
+## Afegir un minijoc nou
+
+Crea un fitxer a `js/games/` amb un objecte com els altres (`id`, `title`, `emoji`, `tagline`, `howto`, `duration`, `stars` i `create(api)` que retorna `update(dt)` i `draw(ctx, W, H)`) i afegeix-lo a `js/games/index.js`. Dins del joc, `api.motion.sample(x, y, radi)` diu quant moviment hi ha en un punt de la pantalla i `api.motion.forEachActiveNow` permet fregar o pintar.

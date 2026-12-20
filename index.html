@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#062a4a">
+<title>PopToy — Minijocs amb en Pop</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="bg-bubbles" aria-hidden="true"></div>
+
+<!-- ============ MENÚ ============ -->
+<section id="screen-menu" class="screen active">
+  <div class="menu-wrap">
+    <header class="hero">
+      <div class="hero-text">
+        <h1 class="logo">Pop<span>Toy</span></h1>
+        <p class="tagline">Els minijocs d'<strong>Esports Màgics</strong> amb en Pop, el pop groc més simpàtic del casal. Mou-te davant la càmera i juga!</p>
+        <div class="mode-switch" role="tablist" aria-label="Manera de jugar">
+          <button class="mode-btn active" data-mode="solo" role="tab" type="button">📱 Juga aquí</button>
+          <button class="mode-btn" data-mode="tv" role="tab" type="button">📺 Juga a la TV amb el mòbil</button>
+        </div>
+        <p id="mode-hint" class="mode-hint"></p>
+      </div>
+      <div class="mascot hero-mascot" id="menu-mascot" data-mood="happy">
+        <div class="mascot-art"></div>
+        <div class="bubble">Hola! Sóc en Pop. Tria un joc i mou-te molt!</div>
+      </div>
+    </header>
+
+    <div id="menu-games" class="games-grid"></div>
+
+    <footer class="menu-foot">
+      <label class="setting" for="sens">🎚️ Sensibilitat
+        <input id="sens" type="range" min="0.6" max="1.6" step="0.05" value="1">
+        <span id="sens-label">Normal</span>
+      </label>
+      <button id="btn-sound" class="chip-btn" type="button">🔊 So activat</button>
+      <button id="btn-help" class="chip-btn" type="button">❓ Com es juga</button>
+    </footer>
+  </div>
+</section>
+
+<!-- ============ TV + MÒBIL ============ -->
+<section id="screen-tv" class="screen">
+  <div class="tv-card">
+    <h2>📺 Aquesta pantalla és la TV</h2>
+    <p class="tv-lead">Obre aquesta adreça al mòbil (o escaneja el codi QR). El mòbil farà de càmera i tu jugaràs a la TV.</p>
+    <div class="tv-grid">
+      <div class="tv-info">
+        <div class="tv-label">Codi de sala</div>
+        <div class="room-code" id="tv-code">----</div>
+        <div class="tv-label">Adreça per al mòbil</div>
+        <div class="tv-url"><code id="tv-url">…</code><button id="btn-copy" class="chip-btn" type="button">Copiar</button></div>
+        <p class="tv-note">El mòbil i la TV han de ser a la mateixa Wi-Fi. Al mòbil, si surt un avís de seguretat, toca «Continua» o «Avançat → Continua».</p>
+        <div id="tv-status" class="tv-status" data-state="waiting">Esperant el mòbil…</div>
+        <button id="btn-tv-back" class="btn" type="button">← Tornar a «Juga aquí»</button>
+      </div>
+      <div class="qr-box" id="tv-qr" aria-label="Codi QR per obrir la càmera al mòbil"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ JOC ============ -->
+<section id="screen-game" class="screen">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="overlay" aria-hidden="true"></canvas>
+
+  <div id="hud" class="hud">
+    <div class="hud-timer"><div id="hud-timer-fill"></div></div>
+    <div class="hud-row">
+      <div class="hud-pill hud-score"><span class="hud-label" id="hud-score-label">Punts</span><strong id="hud-score">0</strong></div>
+      <div class="hud-objective" id="hud-objective"></div>
+      <div class="hud-right">
+        <div class="hud-pill hud-lives" id="hud-lives" hidden></div>
+        <button id="btn-quit" class="hud-quit" type="button" title="Sortir del joc" aria-label="Sortir del joc">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="coach" class="mascot coach" data-mood="happy">
+    <div class="mascot-art"></div>
+    <div class="bubble"></div>
+  </div>
+
+  <div id="countdown" class="countdown hidden"></div>
+
+  <div id="tv-overlay" class="tv-overlay" hidden>
+    <div class="tv-overlay-card">
+      <h3>S'ha perdut la connexió amb el mòbil</h3>
+      <p>Obre una altra vegada la pàgina de la càmera al mòbil. El joc continua quan es torni a connectar.</p>
+      <button id="btn-tv-exit" class="btn primary" type="button">Tornar al menú</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RESULTATS ============ -->
+<section id="screen-results" class="screen">
+  <div class="results-card">
+    <div class="mascot results-mascot" id="results-mascot" data-mood="cheer">
+      <div class="mascot-art"></div>
+      <div class="bubble" id="results-bubble"></div>
+    </div>
+    <h2 id="results-title">Bona feina!</h2>
+    <div class="stars" id="results-stars" aria-hidden="true"></div>
+    <div class="score-big"><span id="results-score">0</span><small>punts</small></div>
+    <p class="best-line" id="results-best"></p>
+    <div class="results-actions">
+      <button id="btn-again" class="btn primary" type="button">↻ Torna a jugar</button>
+      <button id="btn-photo" class="btn" type="button">📸 Desa la foto</button>
+      <button id="btn-menu" class="btn" type="button">🏠 Menú</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AJUDA ============ -->
+<div id="modal-help" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <h2 id="help-title">Com es juga a PopToy?</h2>
+    <ol>
+      <li><strong>Dona permís a la càmera.</strong> La teva imatge sortirà a la pantalla, com en un mirall.</li>
+      <li><strong>Mou-te!</strong> El joc detecta on et mous: mans, braços, cap o tot el cos. Toca les coses de la pantalla amb el moviment.</li>
+      <li><strong>Guanya punts</strong> i aconsegueix les tres estrelles de cada minijoc.</li>
+    </ol>
+    <h3>📺 Jugar a la TV amb el mòbil</h3>
+    <ol>
+      <li>Tria «Juga a la TV amb el mòbil» i obre la pantalla gran.</li>
+      <li>Al mòbil, obre l'adreça que surt (o escaneja el QR). Els dos aparells han de ser a la mateixa Wi-Fi.</li>
+      <li>Prem «Activa la càmera i connecta» i posa el mòbil mirant-te.</li>
+      <li>La TV mostrarà el joc sobre la imatge de la càmera del mòbil.</li>
+    </ol>
+    <h3>💡 Consells</h3>
+    <ul>
+      <li>Si no tens càmera, pots jugar movent el ratolí o el dit per la pantalla.</li>
+      <li>La sensibilitat es pot canviar al menú.</li>
+      <li>La teva imatge no surt del teu espai: a la TV va directament del mòbil a la TV per la Wi-Fi.</li>
+    </ul>
+    <button id="btn-help-close" class="btn primary" type="button">Entesos!</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

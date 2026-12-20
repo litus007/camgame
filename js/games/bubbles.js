@@ -1,0 +1,111 @@
+/* Minijoc 2: Bombolles bojes. Pessigues bombolles amb el moviment. */
+import { TAU, clamp, lerp, rand, pick } from '../util.js';
+
+export default {
+  id: 'bubbles',
+  title: 'Bombolles boges',
+  emoji: '🫧',
+  color: '#2f9bff',
+  tagline: 'Puja bombolles per tota la pantalla. Peta-les amb les mans!',
+  howto: 'Toca les bombolles amb les mans per fer-les petar! Les daurades valen més punts.',
+  duration: 45,
+  stars: [120, 240, 360],
+  create(api) {
+    const list = [];
+    let t = 0, spawnT = 0.3, combo = 0, comboT = 0, popped = 0;
+    api.setObjective('Peta les bombolles amb les mans!');
+
+    function spawn() {
+      const W = api.W, H = api.H, m = Math.min(W, H);
+      const r = rand(0.038, 0.062) * m;
+      const baseX = rand(r + 10, W - r - 10);
+      list.push({
+        baseX, x: baseX, y: H + r + 6, r, vy: rand(0.10, 0.16) * H,
+        wob: rand(6, 20) * (m / 700), wf: rand(0.9, 2.1), ph: rand(0, TAU),
+        age: 0, gold: Math.random() < 0.13
+      });
+    }
+    function popBubble(b, i) {
+      const pts = (b.gold ? 30 : 10) * (combo >= 8 ? 2 : 1);
+      api.addScore(pts);
+      popped++; combo++; comboT = 2.4;
+      if (b.gold) api.sfx.star(); else api.sfx.pop(b.r);
+      api.particles.burst(b.x, b.y, {
+        count: b.gold ? 16 : 10, speed: 210, size: b.r * 0.14,
+        colors: b.gold ? ['#ffe45c', '#ffb300', '#fff'] : ['rgba(255,255,255,0.9)', '#9fe4ff', '#d8f6ff'],
+        life: 0.5, gravity: -120
+      });
+      list.splice(i, 1);
+      if (popped % 8 === 0) api.say(pick(['Pam! Pam! Que ràpid!', 'Les teves mans són màgiques!', 'Continua així, ets imparable!']), 'cheer', 1500);
+    }
+
+    return {
+      update(dt) {
+        t += dt;
+        comboT -= dt;
+        if (comboT <= 0) combo = 0;
+        if (combo >= 2) api.setObjective('Combo ×' + combo + '! Peta les bombolles!');
+        spawnT -= dt;
+        if (spawnT <= 0) {
+          spawnT = lerp(0.60, 0.28, clamp(t / 45, 0, 1)) * rand(0.8, 1.2);
+          spawn();
+          if (t > 22 && Math.random() < 0.35 && list.length < 20) spawn();
+        }
+        for (let i = list.length - 1; i >= 0; i--) {
+          const b = list[i];
+          b.age += dt;
+          b.y -= b.vy * dt;
+          b.x = b.baseX + Math.sin(b.age * b.wf * 2 + b.ph) * b.wob;
+          const s = api.motion.sample(b.x, b.y, b.r * 1.1);
+          if (s > 0.16) { popBubble(b, i); continue; }
+          if (b.y < -b.r * 1.6) list.splice(i, 1);
+          else if (list.length > 24) list.splice(0, 1);
+        }
+      },
+      draw(ctx, W, H) {
+        for (const b of list) {
+          const grow = Math.min(1, b.age * 6);
+          const sc = grow < 1 ? 1 + Math.sin(grow * Math.PI) * 0 + (1 - grow) * -0.35 : 1;
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.scale(sc, sc);
+          const g = ctx.createRadialGradient(-b.r * 0.35, -b.r * 0.35, b.r * 0.1, 0, 0, b.r);
+          if (b.gold) {
+            g.addColorStop(0, 'rgba(255,252,220,0.95)');
+            g.addColorStop(0.6, 'rgba(255,205,50,0.55)');
+            g.addColorStop(1, 'rgba(255,150,0,0.65)');
+          } else {
+            g.addColorStop(0, 'rgba(255,255,255,0.22)');
+            g.addColorStop(0.7, 'rgba(150,225,255,0.12)');
+            g.addColorStop(1, 'rgba(120,210,255,0.32)');
+          }
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(0, 0, b.r, 0, TAU); ctx.fill();
+          ctx.lineWidth = Math.max(2, b.r * 0.08);
+          ctx.strokeStyle = b.gold ? 'rgba(255,240,170,0.95)' : 'rgba(255,255,255,0.8)';
+          ctx.stroke();
+          // brillantor
+          ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+          ctx.lineWidth = Math.max(2, b.r * 0.1);
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.arc(0, 0, b.r * 0.68, Math.PI * 1.08, Math.PI * 1.42); ctx.stroke();
+          if (b.gold) drawStar(ctx, 0, 0, b.r * 0.5, '#fff6c9', '#e89400');
+          ctx.restore();
+        }
+      }
+    };
+  }
+};
+
+function drawStar(ctx, x, y, r, fill, stroke) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r;
+    ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill();
+  if (stroke) { ctx.lineWidth = 2; ctx.strokeStyle = stroke; ctx.stroke(); }
+  ctx.restore();
+}

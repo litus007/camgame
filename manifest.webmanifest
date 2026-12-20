@@ -1,0 +1,14 @@
+{
+  "name": "PopToy — Minijocs amb en Pop",
+  "short_name": "PopToy",
+  "description": "Minijocs estil EyeToy controlats amb la càmera, amb en Pop el pop groc d'Esports Màgics.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#062a4a",
+  "theme_color": "#062a4a",
+  "lang": "ca",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

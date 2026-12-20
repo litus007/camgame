@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04182c">
+<title>PopToy — Càmera</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/camera.css">
+</head>
+<body>
+<video id="pv" playsinline autoplay muted></video>
+
+<div id="veil" class="veil">
+  <div class="phone-card">
+    <div class="mini-logo">Pop<span>Toy</span></div>
+    <h1>El mòbil és la càmera</h1>
+    <p>Posa el mòbil mirant-te i engega la càmera. La TV mostrarà el joc amb la teva imatge.</p>
+    <label class="room-label" id="room-box" hidden>Sala
+      <input id="room-input" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD">
+    </label>
+    <button id="btn-go" class="pbtn primary" type="button">📷 Activa la càmera i connecta</button>
+    <p class="err" id="err" hidden></p>
+  </div>
+</div>
+
+<div id="topbar" class="topbar" data-state="wait" hidden>
+  <span class="dot"></span><span id="status">Preparant…</span>
+</div>
+
+<p id="hint" class="hint" hidden>Posa el mòbil mirant-te. El joc es veu a la TV.</p>
+
+<div id="controls" class="controls" hidden>
+  <button id="btn-flip" class="pbtn" type="button">🔄 Girar càmera</button>
+  <button id="btn-full" class="pbtn" type="button">⛶ Pantalla completa</button>
+</div>
+
+<script type="module" src="js/camera.js"></script>
+</body>
+</html>

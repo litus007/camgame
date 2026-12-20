@@ -453,7 +453,10 @@ async function startGame(def) {
 
   $('#hud-score').textContent = '0';
   $('#hud-score2').textContent = '0';
-  $('#hud-score-label').textContent = two ? 'J1' : 'Punts';
+  loadDuoPicks();
+  $('#hud-score-label').textContent = two ? duoLabel(0) : 'Punts';
+  const label2 = $('#hud-score-label2');
+  if (label2) label2.textContent = duoLabel(1);
   $('#hud-p2').hidden = !two;
   $('#hud-lives').hidden = true; $('#hud-lives').innerHTML = '';
   $('#hud-lives2').hidden = true; $('#hud-lives2').innerHTML = '';
@@ -507,15 +510,29 @@ function finishGame() {
   if (two) {
     const s1 = scores[0], s2 = scores[1];
     const st = (k) => '★'.repeat(k) + '<span class="dim">' + '★'.repeat(3 - k) + '</span>';
+    const p1 = profileById(duoPick[0]);
+    const p2 = profileById(duoPick[1]);
+    const rec1 = p1 ? profiles.addScore(p1.id, def.id, s1) : false;
+    const rec2 = p2 ? profiles.addScore(p2.id, def.id, s2) : false;
     starsEl.hidden = true; scoreBig.hidden = true; bestEl.hidden = true;
     duoEl.hidden = false;
     const profEl2 = $('#results-profile');
     if (profEl2) { profEl2.hidden = true; profEl2.innerHTML = ''; }
-    duoEl.innerHTML =
-      `<div class="duo-card p1"><div class="duo-name">👤 JUGADOR 1 · ESQUERRA</div><div class="duo-score">${s1}</div><div class="duo-stars">${st(starsOf(s1))}</div></div>` +
-      `<div class="duo-card p2"><div class="duo-name">👤 JUGADOR 2 · DRETA</div><div class="duo-score">${s2}</div><div class="duo-stars">${st(starsOf(s2))}</div></div>`;
+    const card = (i, s, rec) => {
+      const p = i === 0 ? p1 : p2;
+      const name = p ? p.name : 'Jugador ' + (i + 1);
+      const side = i === 0 ? 'ESQUERRA' : 'DRETA';
+      return `<div class="duo-card p${i + 1}">` +
+        (p ? `<div class="duo-avatar">${avatarHTML(p.photo)}</div>` : '') +
+        `<div class="duo-name">${escHTML(name)} · ${side}</div>` +
+        `<div class="duo-score">${s}</div><div class="duo-stars">${st(starsOf(s))}</div>` +
+        (rec ? '<div class="duo-record">🎉 Nou rècord personal!</div>' : '') +
+        '</div>';
+    };
+    duoEl.innerHTML = card(0, s1, rec1) + card(1, s2, rec2);
     const winner = s1 === s2 ? 0 : (s1 > s2 ? 1 : 2);
-    $('#results-title').textContent = winner === 0 ? '🤝 Empat!' : '🏆 Guanya el Jugador ' + winner + '!';
+    const wname = winner === 1 ? (p1 ? p1.name : 'el Jugador 1') : (p2 ? p2.name : 'el Jugador 2');
+    $('#results-title').textContent = winner === 0 ? '🤝 Empat!' : '🏆 Guanya ' + wname + '!';
     setMascot($('#results-mascot'), 'cheer', winner === 0
       ? pick(['Quin duel! Heu empatat!', 'Igualats! Això sí que és un partit!'])
       : pick(['Quin partidàs! Enhorabona al guanyador!', 'Mare meva, quin nivell! Bona feina als dos!', 'Això ha estat una final de campionat!']));
@@ -750,6 +767,143 @@ function closeProfileOrRanking() {
   updateModeUI();
 }
 
+/* ---------- Perfils dels dos jugadors ---------- */
+const duoPick = [null, null];
+const profileById = (id) => (id ? profiles.list().find((p) => p.id === id) || null : null);
+
+function loadDuoPicks() {
+  const list = profiles.list();
+  for (let i = 0; i < 2; i++) {
+    let raw = null;
+    try { raw = localStorage.getItem('poptoy.duo.' + i); } catch (e) { /* ignore */ }
+    if (raw == null) {
+      const active = profiles.active();
+      if (i === 0) duoPick[0] = active ? active.id : (list[0] ? list[0].id : null);
+      else duoPick[1] = (list.find((p) => p.id !== duoPick[0]) || {}).id || null;
+    } else {
+      duoPick[i] = list.some((p) => p.id === raw) ? raw : null;
+    }
+  }
+}
+function saveDuoPick(i, id) {
+  duoPick[i] = id;
+  try { localStorage.setItem('poptoy.duo.' + i, id || ''); } catch (e) { /* ignore */ }
+}
+function duoLabel(i) {
+  const p = profileById(duoPick[i]);
+  return p ? p.name : 'J' + (i + 1);
+}
+function showDuoProfiles() {
+  const box = $('#brief-profiles');
+  if (!box) return;
+  const two = state.players === 2;
+  box.hidden = !two;
+  if (!two) return;
+  loadDuoPicks();
+  const all = profiles.list();
+  box.innerHTML = '';
+  for (let i = 0; i < 2; i++) {
+    const group = document.createElement('div');
+    group.className = 'duo-pick';
+    const title = document.createElement('h4');
+    title.textContent = (i === 0 ? '👤 J1 · esquerra' : '👤 J2 · dreta') + ' · qui juga?';
+    const picks = document.createElement('div');
+    picks.className = 'picks';
+    const none = document.createElement('button');
+    none.type = 'button';
+    none.className = 'pick-chip' + (!duoPick[i] ? ' active' : '');
+    none.innerHTML = '<span>👤</span><span>Sense perfil</span>';
+    none.addEventListener('click', () => { saveDuoPick(i, ''); showDuoProfiles(); });
+    picks.appendChild(none);
+    for (const p of all) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pick-chip' + (duoPick[i] === p.id ? ' active' : '');
+      b.innerHTML = avatarHTML(p.photo) + '<span>' + escHTML(p.name) + '</span>';
+      b.addEventListener('click', () => { saveDuoPick(i, p.id); showDuoProfiles(); });
+      picks.appendChild(b);
+    }
+    group.append(title, picks);
+    box.appendChild(group);
+  }
+  if (!all.length) {
+    const note = document.createElement('p');
+    note.className = 'panel-note';
+    note.textContent = 'Encara no hi ha perfils. Crea\'ls al menú amb el botó «Perfil» i aquí podràs triar qui juga.';
+    box.appendChild(note);
+  }
+}
+
+/* ---------- Mà virtual: prémer botons amb la càmera ---------- */
+const AIR_SCREENS = ['menu', 'brief', 'results', 'profile', 'ranking', 'tv'];
+const AIR_NEED = 0.9;
+const air = { on: true, t: 0, cool: 0, target: null, lock: null, screen: '', last: 0 };
+try { air.on = localStorage.getItem('poptoy.air') !== '0'; } catch (e) { /* ignore */ }
+const hasVision = () => (state.mode === 'tv' ? state.tvStatus === 'live' : !!video.srcObject);
+
+function updateAirBtn() {
+  const b = $('#btn-air');
+  if (b) b.textContent = air.on ? '🖐️ Mà virtual activada' : '🖐️ Mà virtual apagada';
+}
+function clearAirTarget() {
+  if (air.target) air.target.classList.remove('air-target');
+  air.target = null;
+  air.t = 0;
+  const el = $('#air-cursor');
+  if (el) { el.hidden = true; el.classList.remove('hot'); }
+}
+function paintAir(p) {
+  const el = $('#air-cursor');
+  if (!el) return;
+  const fill = el.querySelector('.air-fill');
+  if (fill) fill.style.strokeDashoffset = String(264 * (1 - p));
+  el.classList.toggle('hot', p > 0.03);
+}
+function airTick(dt) {
+  air.cool = Math.max(0, air.cool - dt);
+  if (!air.on || !AIR_SCREENS.includes(state.screen) || !hasVision()) { clearAirTarget(); return; }
+  const c = motion.centroid();
+  if (!c) { clearAirTarget(); return; }
+  const el = $('#air-cursor');
+  if (!el) return;
+  el.hidden = false;
+  el.style.left = c.x + 'px';
+  el.style.top = c.y + 'px';
+  const under = document.elementFromPoint(c.x, c.y);
+  const btn = under && under.closest ? under.closest('button') : null;
+  if (air.lock && usable !== air.lock) air.lock = null;
+  const usable = btn && !btn.disabled && !btn.classList.contains('hud-quit') && btn !== air.lock ? btn : null;
+  if (usable !== air.target) {
+    if (air.target) air.target.classList.remove('air-target');
+    air.target = usable;
+    air.t = 0;
+    if (usable) usable.classList.add('air-target');
+  }
+  if (air.target) air.t += dt;
+  paintAir(air.target ? Math.min(1, air.t / AIR_NEED) : 0);
+  if (air.target && air.t >= AIR_NEED && air.cool <= 0) {
+    const b = air.target;
+    air.cool = 1.4; air.t = 0;
+    air.lock = b;
+    b.classList.remove('air-target');
+    air.target = null;
+    sfx.click();
+    b.click();
+  }
+}
+function airLoop(ts) {
+  requestAnimationFrame(airLoop);
+  if (!air.on) return;
+  const s = state.screen;
+  if (!AIR_SCREENS.includes(s)) { air.last = ts; return; }
+  const dt = clamp((ts - (air.last || ts)) / 1000, 0, 0.05);
+  air.last = ts;
+  if (air.screen !== s) { air.screen = s; air.cool = 1.6; air.lock = null; clearAirTarget(); }
+  if (s !== 'brief') motion.update(dt);
+  airTick(dt);
+}
+requestAnimationFrame(airLoop);
+
 /* ---------- Pantalla de carrega ---------- */
 let loadingHideT = null;
 function showLoading(text) {
@@ -833,6 +987,7 @@ function fillBrief(def) {
   checks.innerHTML = two
     ? '<span class="brief-check" id="brief-check-0">J1 · esperant…</span><span class="brief-check" id="brief-check-1">J2 · esperant…</span>'
     : '<span class="brief-check" id="brief-check-0">Càmera: esperant moviment…</span>';
+  showDuoProfiles();
   briefSeen[0] = false; briefSeen[1] = false;
   const dot = $('#brief-live-dot'); if (dot) dot.classList.remove('ok');
   const txt = $('#brief-live-text'); if (txt) txt.textContent = 'Comprovant la càmera…';
@@ -1009,6 +1164,21 @@ $('#btn-photo').addEventListener('click', takePhoto);
 $('#btn-menu').addEventListener('click', backToMenu);
 
 /* Perfil i rànquing */
+$('#btn-air').addEventListener('click', async () => {
+  wakeAudio(); sfx.click();
+  air.on = !air.on;
+  try { localStorage.setItem('poptoy.air', air.on ? '1' : '0'); } catch (e) { /* ignore */ }
+  updateAirBtn();
+  clearAirTarget();
+  if (air.on) {
+    showToast('Mà virtual activada: mou la mà i mantén-la sobre un botó per prémer\'l.', 4200);
+    if (state.mode === 'solo' && !state.stream) await withLoading('Encenent la càmera…', 400, () => ensureLocalCamera());
+  } else {
+    showToast('Mà virtual apagada.');
+  }
+});
+updateAirBtn();
+
 $('#btn-profile-chip').addEventListener('click', openProfile);
 $('#btn-ranking').addEventListener('click', openRanking);
 $('#btn-results-rank').addEventListener('click', openRanking);

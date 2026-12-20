@@ -567,3 +567,49 @@ kbd { font-family: inherit; }
   .field { text-align: left; }
   .photo-actions { flex-direction: row; flex-wrap: wrap; }
 }
+
+/* ---------- Mà virtual (camera) ---------- */
+.air-cursor {
+  position: fixed; z-index: 40; width: 92px; height: 92px; margin: -46px 0 0 -46px;
+  pointer-events: none; filter: drop-shadow(0 6px 12px rgba(0,0,0,.45));
+}
+.air-cursor[hidden] { display: none; }
+.air-cursor svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.air-cursor circle { fill: none; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 264; }
+.air-track { stroke: rgba(4,24,44,.6); }
+.air-fill { stroke: var(--yellow); stroke-dashoffset: 264; }
+.air-cursor .air-hand { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); font-size: 34px; }
+.air-cursor.hot .air-fill { stroke: #5ee08a; }
+button.air-target { outline: 4px solid var(--yellow); outline-offset: 3px; box-shadow: 0 0 0 8px rgba(255,210,31,.22); }
+
+/* ---------- Triar perfil en 2 jugadors ---------- */
+.brief-profiles {
+  display: flex; gap: 16px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px;
+  border-top: 2px dashed rgba(255,255,255,.18);
+}
+.brief-profiles[hidden] { display: none; }
+.duo-pick { flex: 1 1 260px; min-width: 0; }
+.duo-pick h4 { margin: 0 0 8px; font-size: 15px; font-weight: 900; color: #ffe98a; }
+.duo-pick .picks { display: flex; gap: 6px; flex-wrap: wrap; }
+.pick-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 5px; border-radius: 999px;
+  border: 2px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07); color: #fff;
+  font-family: inherit; font-weight: 800; font-size: 13.5px; cursor: pointer;
+}
+.pick-chip img, .pick-chip svg { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+.pick-chip.active { border-color: var(--yellow); background: rgba(255,210,31,.2); }
+.duo-avatar { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; margin: 0 auto 6px; background: rgba(255,210,31,.16); display: grid; place-items: center; }
+.duo-avatar img, .duo-avatar svg { width: 100%; height: 100%; object-fit: cover; }
+.duo-record { font-size: 12.5px; font-weight: 800; color: #b8ffd2; margin-top: 4px; }
+
+/* Pantalles baixes (portàtil o TV petita): la guia ha de cabre sense fer scroll */
+@media (max-height: 950px) {
+  .brief-card { padding: 14px 18px; }
+  .brief-demo { max-width: 380px; margin-left: auto; margin-right: auto; }
+  .brief-guide { width: min(100%, 330px); }
+  .brief-col h3 { font-size: 15px; margin-bottom: 6px; }
+  .brief-steps { font-size: 13.5px; line-height: 1.35; }
+  .brief-profiles { margin-top: 12px; padding-top: 10px; }
+  .brief-actions { margin-top: 10px; }
+  .btn-start { font-size: 19px; padding: 12px 24px; }
+}

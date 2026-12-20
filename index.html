@@ -57,6 +57,7 @@
         <input id="music-vol" type="range" min="0" max="1" step="0.05" value="0.6">
       </label>
       <button id="btn-sound" class="chip-btn" type="button">🔊 Efectes activats</button>
+      <button id="btn-air" class="chip-btn" type="button">🖐️ Mà virtual activada</button>
       <button id="btn-help" class="chip-btn" type="button">❓ Com es juga</button>
     </footer>
   </div>
@@ -113,6 +114,7 @@
           <p class="brief-tip" id="brief-tip"></p>
         </div>
       </div>
+      <div class="brief-profiles" id="brief-profiles" hidden></div>
       <div class="brief-actions">
         <button id="btn-brief-back" class="btn" type="button">← Menú</button>
         <button id="btn-brief-start" class="btn primary btn-start" type="button">▶ Comença el joc!</button>
@@ -135,7 +137,7 @@
       </div>
       <div class="hud-objective" id="hud-objective"></div>
       <div class="hud-side hud-p2" id="hud-p2" hidden>
-        <div class="hud-pill hud-score"><span class="hud-label">J2</span><strong id="hud-score2">0</strong></div>
+        <div class="hud-pill hud-score"><span class="hud-label" id="hud-score-label2">J2</span><strong id="hud-score2">0</strong></div>
         <div class="hud-pill hud-lives" id="hud-lives2" hidden></div>
       </div>
       <div class="hud-right">
@@ -257,6 +259,7 @@
     <h3>💡 Consells</h3>
     <ul>
       <li>Per tocar un objecte, mantén la mà (o el cap) sobre seu un instant: un anell es va omplint fins que es confirma el toc.</li>
+      <li>Amb la <strong>mà virtual</strong>, a les pantalles de menú i resultats surt un cursor que segueix la teva mà. Mantén la mà quieta sobre un botó una mica més d'un segon i el botó es prem sol. Es pot activar o desactivar al menú.</li>
       <li>Si no tens càmera, pots jugar movent el ratolí o el dit per la pantalla.</li>
       <li>Al menú pots crear el teu perfil amb una foto. Els teus millors punts surten al rànquing local, que es desa en aquest mateix aparell.</li>
       <li>La sensibilitat es pot canviar al menú.</li>
@@ -275,6 +278,11 @@
     <p id="loading-text">Preparant…</p>
     <div class="loading-bar"><i></i></div>
   </div>
+</div>
+
+<div id="air-cursor" class="air-cursor" hidden aria-hidden="true">
+  <svg viewBox="0 0 100 100"><circle class="air-track" cx="50" cy="50" r="42"/><circle class="air-fill" cx="50" cy="50" r="42"/></svg>
+  <span class="air-hand">🖐️</span>
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>

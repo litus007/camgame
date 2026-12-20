@@ -7,6 +7,7 @@ import { Particles, clamp, rand, pick } from './util.js';
 import { GAMES } from './games/index.js';
 import { TvLink, genCode } from './net.js';
 import { gameDemoSVG, positionGuideSVG } from './illustrations.js';
+import { profiles } from './profile.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -60,6 +61,10 @@ function showScreen(name) {
   $('#bg-bubbles').style.display = hideBg ? 'none' : '';
 }
 function bestOf(id) { return Number(localStorage.getItem('poptoy.best.' + id) || 0); }
+const escHTML = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function avatarHTML(photo) {
+  return photo ? `<img src="${photo}" alt="">` : octopusSVG();
+}
 function setBest(id, v) { try { localStorage.setItem('poptoy.best.' + id, String(v)); } catch (e) { /* ignore */ } }
 
 /* So: desbloqueja el context d'audio i arrenca la musica si toca. */
@@ -504,6 +509,8 @@ function finishGame() {
     const st = (k) => '★'.repeat(k) + '<span class="dim">' + '★'.repeat(3 - k) + '</span>';
     starsEl.hidden = true; scoreBig.hidden = true; bestEl.hidden = true;
     duoEl.hidden = false;
+    const profEl2 = $('#results-profile');
+    if (profEl2) { profEl2.hidden = true; profEl2.innerHTML = ''; }
     duoEl.innerHTML =
       `<div class="duo-card p1"><div class="duo-name">👤 JUGADOR 1 · ESQUERRA</div><div class="duo-score">${s1}</div><div class="duo-stars">${st(starsOf(s1))}</div></div>` +
       `<div class="duo-card p2"><div class="duo-name">👤 JUGADOR 2 · DRETA</div><div class="duo-score">${s2}</div><div class="duo-stars">${st(starsOf(s2))}</div></div>`;
@@ -519,6 +526,16 @@ function finishGame() {
     const prevBest = bestOf(def.id);
     const isBest = score > prevBest;
     if (isBest) setBest(def.id, score);
+    const prof = profiles.active();
+    const rec = prof ? profiles.addScore(prof.id, def.id, score) : false;
+    const profEl = $('#results-profile');
+    if (profEl) {
+      profEl.hidden = !prof;
+      profEl.innerHTML = prof
+        ? avatarHTML(prof.photo) + '<span>' + escHTML(prof.name) + (rec ? ' · 🎉 nou rècord personal!' : '') + '</span>'
+        : '';
+    }
+    refreshProfileUI();
     starsEl.hidden = false; scoreBig.hidden = false; bestEl.hidden = false;
     duoEl.hidden = true; duoEl.innerHTML = '';
     $('#results-title').textContent = ['Ho has intentat!', 'Bona feina!', 'Molt bé!', 'Espectacular!'][stars];
@@ -597,6 +614,140 @@ function drawVideoCover(x, v, W, H) {
   x.translate(dx + dw, dy); x.scale(-1, 1); // mirall, com a la pantalla
   x.drawImage(v, 0, 0, dw, dh);
   x.restore();
+}
+
+/* ---------- Perfil i rànquing ---------- */
+let profEditId = null;
+let profPhoto = '';
+let rankGame = '';
+
+function refreshProfileUI() {
+  const p = profiles.active();
+  const av = $('#chip-avatar'), nm = $('#chip-name');
+  if (av) av.innerHTML = avatarHTML(p && p.photo);
+  if (nm) nm.textContent = p ? p.name : 'Sense perfil';
+}
+
+function renderProfile() {
+  const av = $('#profile-avatar');
+  if (av) av.innerHTML = avatarHTML(profPhoto);
+  const list = $('#profile-list');
+  if (!list) return;
+  list.innerHTML = '';
+  const all = profiles.list();
+  if (!all.length) {
+    const p = document.createElement('p');
+    p.className = 'panel-note';
+    p.textContent = 'Encara no hi ha cap perfil. Escriu un nom i prem «Desa el perfil».';
+    list.appendChild(p);
+    return;
+  }
+  for (const prof of all) {
+    const row = document.createElement('div');
+    row.className = 'profile-mini' + (prof.id === profEditId ? ' active' : '');
+    const pick = document.createElement('button');
+    pick.type = 'button'; pick.className = 'pick';
+    pick.innerHTML = avatarHTML(prof.photo) + '<span>' + escHTML(prof.name) + '</span>';
+    pick.addEventListener('click', () => {
+      profEditId = prof.id;
+      profPhoto = prof.photo;
+      $('#profile-name').value = prof.name;
+      renderProfile();
+    });
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'del'; del.textContent = '✕';
+    del.title = 'Esborra aquest perfil';
+    del.addEventListener('click', () => {
+      profiles.remove(prof.id);
+      if (profEditId === prof.id) { profEditId = null; profPhoto = ''; $('#profile-name').value = ''; }
+      refreshProfileUI(); renderProfile();
+      showToast('Perfil esborrat.');
+    });
+    row.append(pick, del);
+    list.appendChild(row);
+  }
+}
+
+function attachProfileVideo() {
+  const v = $('#profile-video');
+  if (!v) return;
+  const src = state.stream || null;
+  if (v.srcObject !== src) {
+    v.srcObject = src;
+    if (src) v.play().catch(() => {});
+  }
+}
+
+async function openProfile() {
+  wakeAudio(); sfx.click();
+  const active = profiles.active();
+  profEditId = active ? active.id : null;
+  profPhoto = active ? active.photo : '';
+  $('#profile-name').value = active ? active.name : '';
+  const note = $('#profile-note');
+  const hasCam = state.mode === 'solo';
+  if (note) note.textContent = hasCam
+    ? 'Posa\'t davant la càmera i prem «Fer la foto». Si no surt bé, torna-ho a provar.'
+    : 'En aquest mode no hi ha càmera aquí. Es desarà l\'avatar d\'en Pop; per fer la foto, juga en mode «Juga aquí».';
+  renderProfile();
+  showScreen('profile');
+  if (hasCam) {
+    await withLoading('Preparant la càmera…', 400, async () => { await ensureLocalCamera(); });
+    attachProfileVideo();
+  }
+}
+
+function captureSquare(v, size = 256) {
+  if (!v || v.readyState < 2 || !v.videoWidth) return '';
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const x = c.getContext('2d');
+  const s = Math.min(v.videoWidth, v.videoHeight);
+  const sx = (v.videoWidth - s) / 2, sy = (v.videoHeight - s) * 0.35;
+  x.save(); x.translate(size, 0); x.scale(-1, 1);
+  x.drawImage(v, sx, sy, s, s, 0, 0, size, size);
+  x.restore();
+  try { return c.toDataURL('image/jpeg', 0.82); } catch (e) { return ''; }
+}
+
+function openRanking() {
+  wakeAudio(); sfx.click();
+  renderRanking();
+  showScreen('ranking');
+}
+
+function renderRanking() {
+  const box = $('#rank-games'), list = $('#rank-list');
+  if (!box || !list) return;
+  box.innerHTML = '';
+  const opts = [{ id: '', label: '🌟 Total' }].concat(GAMES.map((g) => ({ id: g.id, label: g.emoji + ' ' + g.title })));
+  for (const o of opts) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'rank-game' + (o.id === rankGame ? ' active' : '');
+    b.textContent = o.label;
+    b.addEventListener('click', () => { rankGame = o.id; renderRanking(); });
+    box.appendChild(b);
+  }
+  const rows = profiles.top(rankGame);
+  if (!rows.length) {
+    list.innerHTML = '<li class="rank-empty">Encara no hi ha punts desats.<br>Crea un perfil i juga un joc per començar el rànquing!</li>';
+    return;
+  }
+  const medals = ['🥇', '🥈', '🥉'];
+  list.innerHTML = rows.map((r, i) =>
+    '<li class="rank-row' + (i === 0 ? ' top' : '') + '">' +
+    '<span class="rank-pos">' + (medals[i] || (i + 1)) + '</span>' +
+    '<span class="rank-avatar">' + avatarHTML(r.profile.photo) + '</span>' +
+    '<span class="rank-name">' + escHTML(r.profile.name) + '</span>' +
+    '<span class="rank-pts">' + Math.round(r.points) + '</span></li>'
+  ).join('');
+}
+
+function closeProfileOrRanking() {
+  sfx.click();
+  showScreen('menu');
+  refreshProfileUI();
+  buildMenu();
+  updateModeUI();
 }
 
 /* ---------- Pantalla de carrega ---------- */
@@ -857,6 +1008,40 @@ $('#btn-brief-start').addEventListener('click', () => { if (state.gameDef) start
 $('#btn-photo').addEventListener('click', takePhoto);
 $('#btn-menu').addEventListener('click', backToMenu);
 
+/* Perfil i rànquing */
+$('#btn-profile-chip').addEventListener('click', openProfile);
+$('#btn-ranking').addEventListener('click', openRanking);
+$('#btn-results-rank').addEventListener('click', openRanking);
+$('#btn-profile-back').addEventListener('click', closeProfileOrRanking);
+$('#btn-ranking-back').addEventListener('click', closeProfileOrRanking);
+$('#btn-profile-new').addEventListener('click', () => {
+  profEditId = null; profPhoto = '';
+  $('#profile-name').value = '';
+  renderProfile();
+  $('#profile-name').focus();
+});
+$('#btn-profile-shot').addEventListener('click', () => {
+  const photo = captureSquare($('#profile-video'), 256);
+  if (!photo) { showToast('Encara no hi ha imatge de la càmera. Espera un moment i torna-ho a provar.'); return; }
+  profPhoto = photo;
+  renderProfile();
+  sfx.pop(40);
+  showToast('Foto feta! Prem «Desa el perfil» per guardar-la.');
+});
+$('#btn-profile-clear').addEventListener('click', () => { profPhoto = ''; renderProfile(); });
+$('#btn-profile-save').addEventListener('click', () => {
+  const name = $('#profile-name').value.trim();
+  if (!name) { showToast('Escriu un nom per al perfil.'); $('#profile-name').focus(); return; }
+  const p = profEditId ? profiles.update(profEditId, { name, photo: profPhoto }) : profiles.create(name, profPhoto);
+  if (!p) { showToast('No s\'ha pogut desar. Esborra un perfil o prova una foto més petita.', 4200); return; }
+  profEditId = p.id;
+  profiles.setActive(p.id);
+  refreshProfileUI(); renderProfile();
+  sfx.good();
+  showToast('Perfil desat!');
+});
+refreshProfileUI();
+
 // El punter tambe fa de "moviment" (per jugar sense camera o provar).
 window.addEventListener('pointermove', (e) => {
   if ((state.screen !== 'game' || state.phase !== 'playing') && state.screen !== 'brief') return;
@@ -878,6 +1063,7 @@ window.addEventListener('keydown', (e) => {
     else if (state.screen === 'brief') closeBrief();
     else if (state.screen === 'tv') switchToSolo();
     else if (state.screen === 'results') backToMenu();
+    else if (state.screen === 'profile' || state.screen === 'ranking') closeProfileOrRanking();
     return;
   }
   if (state.screen === 'menu' && /^[1-9]$/.test(e.key)) {

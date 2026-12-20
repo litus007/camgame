@@ -23,6 +23,8 @@ La teva imatge de la càmera surt a la pantalla (com un mirall) i els jocs detec
 ## Menú i extres
 
 - **Selector de jocs**: targetes grans amb el rècord de cada joc. També es pot triar amb les tecles 1–9.
+- **Perfil amb foto**: al menú, «Perfil» obre una pantalla per escriure el nom i fer-se una foto amb la càmera (o quedar-se amb l'avatar d'en Pop). Es poden tenir fins a 12 perfils i canviar-ne el nom o esborrar-los. Les fotos es fan petites (256×256) i no surten mai de l'aparell.
+- **Rànquing local**: «Rànquing» mostra els 10 millors d'aquest aparell, amb foto i nom. Es pot veure el total de tots els jocs o els millors punts d'un joc concret. Els punts d'1 jugador entren al rànquing del perfil actiu; els de 2 jugadors es queden a la pantalla de resultats.
 - **Guia abans de cada joc**: en triar un joc s'obre una pantalla prèvia amb una il·lustració de com es juga, els passos, la durada i una **guia de posició** dins d'un marc de càmera. La guia mostra la càmera en directe amb la silueta de com t'has de col·locar (un jugador al centre, o J1 a l'esquerra i J2 a la dreta) i comprova en directe si la càmera et detecta.
 - **Botó «Comença el joc!»**: el joc no arrenca fins que el prems. Així ningú no es queda parat quan comença el compte enrere.
 - **Animacions i pantalles de càrrega**: cada canvi d'escena té animació d'entrada, les targetes apareixen escalonades, les il·lustracions floten i una pantalla de càrrega amb en Pop acompanya els canvis de menú a guia i de guia a joc.

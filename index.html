@@ -75,6 +75,45 @@
   </div>
 </section>
 
+<!-- ============ GUIA PRÈVIA (ABANS DE JUGAR) ============ -->
+<section id="screen-brief" class="screen">
+  <div class="brief-wrap">
+    <div class="brief-card" id="brief-card">
+      <div class="brief-head">
+        <div class="brief-icon" id="brief-icon">🧽</div>
+        <div class="brief-titles">
+          <h2 id="brief-title">Joc</h2>
+          <p id="brief-tagline"></p>
+        </div>
+        <div class="brief-chips"><span id="brief-time">⏱ 45 s</span><span id="brief-mode">👤 1 jugador</span></div>
+      </div>
+      <div class="brief-grid">
+        <div class="brief-col">
+          <h3>👀 Com es juga</h3>
+          <div class="brief-demo" id="brief-demo"></div>
+          <ul class="brief-steps" id="brief-steps"></ul>
+        </div>
+        <div class="brief-col">
+          <h3>📍 On t'has de posar</h3>
+          <div class="brief-guide" id="brief-guide-box">
+            <video id="preview" playsinline muted autoplay></video>
+            <div class="brief-guide-svg" id="brief-guide"></div>
+            <div class="brief-guide-tag" id="brief-guide-tag"></div>
+            <div class="brief-nocam" id="brief-nocam">Sense càmera: pots jugar amb el ratolí o el dit</div>
+          </div>
+          <div class="brief-live"><span class="live-dot" id="brief-live-dot"></span><span id="brief-live-text">Comprovant la càmera…</span></div>
+          <div class="brief-checks" id="brief-checks"></div>
+          <p class="brief-tip" id="brief-tip"></p>
+        </div>
+      </div>
+      <div class="brief-actions">
+        <button id="btn-brief-back" class="btn" type="button">← Menú</button>
+        <button id="btn-brief-start" class="btn primary btn-start" type="button">▶ Comença el joc!</button>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ============ JOC ============ -->
 <section id="screen-game" class="screen">
   <video id="video" playsinline muted autoplay></video>
@@ -167,6 +206,16 @@
       <li>La teva imatge no surt del teu espai: a la TV va directament del mòbil a la TV per la Wi-Fi.</li>
     </ul>
     <button id="btn-help-close" class="btn primary" type="button">Entesos!</button>
+  </div>
+</div>
+
+<!-- ============ PANTALLA DE CÀRREGA ============ -->
+<div id="loading" class="loading" hidden aria-live="polite">
+  <div class="loading-box">
+    <div class="mascot loading-mascot" data-mood="cheer"><div class="mascot-art"></div></div>
+    <div class="loading-bubbles" aria-hidden="true"><span></span><span></span><span></span></div>
+    <p id="loading-text">Preparant…</p>
+    <div class="loading-bar"><i></i></div>
   </div>
 </div>
 

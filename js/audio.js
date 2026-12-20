@@ -38,6 +38,9 @@ class Sfx {
   go() { this.tone({ freq: 990, dur: 0.28, type: 'square', vol: 0.1 }); }
   cmdMove() { this.tone({ freq: 700, freq2: 1050, dur: 0.16, type: 'triangle', vol: 0.18 }); }
   cmdFreeze() { this.tone({ freq: 520, freq2: 330, dur: 0.22, type: 'sine', vol: 0.2 }); }
+  click() { this.tone({ freq: 720, freq2: 900, dur: 0.07, type: 'triangle', vol: 0.14 }); }
+  swoosh() { this.tone({ freq: 320, freq2: 920, dur: 0.2, type: 'sine', vol: 0.1 }); }
+  ready() { this.tone({ freq: 523, dur: 0.12, type: 'triangle', vol: 0.14 }); this.tone({ freq: 784, dur: 0.18, type: 'triangle', vol: 0.14, delay: 0.1 }); }
 }
 
 /* Música ambiental generativa: pads suaus, baix, arpegi amb eco i percussió molt lleu.

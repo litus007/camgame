@@ -6,6 +6,7 @@ import { Motion } from './motion.js';
 import { Particles, clamp, rand, pick } from './util.js';
 import { GAMES } from './games/index.js';
 import { TvLink, genCode } from './net.js';
+import { gameDemoSVG, positionGuideSVG } from './illustrations.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -53,8 +54,10 @@ function coachSay(index, text, mood = 'happy', ms = 2400) {
 }
 function showScreen(name) {
   state.screen = name;
+  if (name !== 'brief') stopBriefLoop();
   $$('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + name));
-  $('#bg-bubbles').style.display = name === 'game' ? 'none' : '';
+  const hideBg = name === 'game' || name === 'brief';
+  $('#bg-bubbles').style.display = hideBg ? 'none' : '';
 }
 function bestOf(id) { return Number(localStorage.getItem('poptoy.best.' + id) || 0); }
 function setBest(id, v) { try { localStorage.setItem('poptoy.best.' + id, String(v)); } catch (e) { /* ignore */ } }
@@ -90,9 +93,10 @@ function buildMenu() {
     btn.type = 'button';
     btn.className = 'game-card';
     btn.style.setProperty('--accent', g.color);
+    btn.style.setProperty('--i', String(i));
     btn.innerHTML = `<div class="card-icon">${g.emoji}</div><h3>${g.title}</h3><p>${g.tagline}</p>` +
       `<div class="card-meta"><span>⏱ ${g.duration} s</span><span class="card-best">${best ? '🏆 ' + best : '🆕 Sense rècord'}</span></div><kbd>${i + 1}</kbd>`;
-    btn.addEventListener('click', () => { wakeAudio(); startGame(g); });
+    btn.addEventListener('click', () => { wakeAudio(); openBrief(g); });
     grid.appendChild(btn);
   });
 }
@@ -154,6 +158,7 @@ async function ensureLocalCamera() {
     });
     video.srcObject = state.stream;
     video.play().catch(() => {});
+    syncPreview();
     return true;
   } catch (err) {
     console.warn('[PopToy] camera', err);
@@ -236,8 +241,10 @@ function onTvStream(stream) {
     video.srcObject = stream;
     video.play().catch(() => {});
     motion.reset();
+    syncPreview();
   } else {
     video.srcObject = null;
+    syncPreview();
   }
 }
 function onTvStatus(status) {
@@ -264,7 +271,8 @@ function onTvStatus(status) {
   }
   if (status !== 'live' && prev === 'live') {
     updateModeUI();
-    if (state.screen === 'menu') {
+    if (state.screen === 'menu' || state.screen === 'brief') {
+      stopBriefLoop();
       showScreen('tv');
       showToast('S\'ha desconnectat el mòbil. Torna a obrir la càmera al mòbil.');
     }
@@ -405,13 +413,26 @@ function frame(ts) {
 requestAnimationFrame(frame);
 
 /* ---------- Inici i fi de joc ---------- */
+const LOADING_LINES = {
+  scrub: 'Preparant el drap i el vidre…',
+  bubbles: 'Inflant les bombolles…',
+  ball: 'Donant corda a la pilota…',
+  defend: 'Vigilant la perla màgica…',
+  statue: 'Congelant el gel…'
+};
+
 async function startGame(def) {
   if (state.mode === 'tv' && state.tvStatus !== 'live') {
     showScreen('tv'); updateModeUI();
     return;
   }
+  stopBriefLoop();
   wakeAudio();
+  sfx.ready();
   const two = state.players === 2;
+  await withLoading(LOADING_LINES[def.id] || 'Preparant el joc…', 650, async () => {
+    if (state.mode === 'solo') await ensureLocalCamera();
+  });
   pParticles.forEach((p) => p.clear());
   state.gameDef = def; state.games = [];
   state.scores = [0, 0]; state.timer = def.duration; state.elapsed = 0;
@@ -433,8 +454,7 @@ async function startGame(def) {
   setMascot($('#coach'), 'happy', '');
   setMascot($('#coach2'), 'happy', '');
   showScreen('game');
-
-  if (state.mode === 'solo') await ensureLocalCamera();
+  motion.attach(video);
   motion.reset();
   motion.setSensitivity(settings.sens);
 
@@ -573,6 +593,177 @@ function drawVideoCover(x, v, W, H) {
   x.restore();
 }
 
+/* ---------- Pantalla de carrega ---------- */
+let loadingHideT = null;
+function showLoading(text) {
+  const el = $('#loading');
+  clearTimeout(loadingHideT);
+  const t = $('#loading-text');
+  if (t) t.textContent = text || 'Preparant…';
+  el.hidden = false;
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+}
+function hideLoading() {
+  const el = $('#loading');
+  el.classList.remove('show');
+  clearTimeout(loadingHideT);
+  loadingHideT = setTimeout(() => { if (!el.classList.contains('show')) el.hidden = true; }, 280);
+}
+async function withLoading(text, minMs, task) {
+  showLoading(text);
+  const t0 = performance.now();
+  let res;
+  try { res = await task(); }
+  finally {
+    const left = minMs - (performance.now() - t0);
+    if (left > 0) await new Promise((r) => setTimeout(r, left));
+    hideLoading();
+  }
+  return res;
+}
+
+/* ---------- Guia previa (pantalla abans de jugar) ---------- */
+const briefSeen = [false, false];
+let briefRaf = 0, briefLiveT = 0;
+
+function syncPreview() {
+  const p = $('#preview');
+  if (!p) return;
+  const src = video.srcObject || null;
+  if (p.srcObject !== src) {
+    p.srcObject = src;
+    if (src) p.play().catch(() => {});
+  }
+  const box = $('#brief-guide-box');
+  if (box) box.classList.toggle('no-cam', !src);
+}
+
+function briefSteps(def, two) {
+  const steps = [def.howto];
+  if (two) {
+    steps.push('Mode 2 jugadors: el J1 juga a la meitat esquerra i el J2 a la dreta. Cada un es mou a la seva meitat.');
+    steps.push('Teniu ' + def.duration + ' segons. Guanya qui faci més punts!');
+  } else {
+    steps.push('Tens ' + def.duration + ' segons. Mou el cos, les mans o el cap per tocar les coses de la pantalla.');
+    steps.push('Quan surti el 3, 2, 1… ja pots començar a moure\'t!');
+  }
+  steps.push('Prem el botó groc «Comença el joc!» quan estiguis a punt.');
+  return steps;
+}
+
+function fillBrief(def) {
+  const two = state.players === 2;
+  const card = $('#brief-card');
+  card.style.setProperty('--accent', def.color);
+  $('#brief-icon').textContent = def.emoji;
+  $('#brief-title').textContent = def.title;
+  $('#brief-tagline').textContent = def.tagline;
+  $('#brief-time').textContent = '⏱ ' + def.duration + ' s';
+  $('#brief-mode').textContent = two ? '👥 2 jugadors' : '👤 1 jugador';
+  $('#brief-demo').innerHTML = gameDemoSVG(def.id);
+  $('#brief-steps').innerHTML = briefSteps(def, two).map((s) => `<li>${s}</li>`).join('');
+  $('#brief-guide').innerHTML = positionGuideSVG(two);
+  $('#brief-guide-tag').textContent = two ? 'J1 a l\'esquerra · J2 a la dreta' : 'Posa\'t dins del marc';
+  $('#brief-tip').textContent = two
+    ? 'Poseu-vos un a cada meitat, a un metre i mig de la càmera. Que es vegin el cap i les mans de tots dos.'
+    : 'Posa\'t a un metre i mig de la càmera. Que es vegin el cap, les espatlles i les mans dins del marc.';
+  const checks = $('#brief-checks');
+  checks.innerHTML = two
+    ? '<span class="brief-check" id="brief-check-0">J1 · esperant…</span><span class="brief-check" id="brief-check-1">J2 · esperant…</span>'
+    : '<span class="brief-check" id="brief-check-0">Càmera: esperant moviment…</span>';
+  briefSeen[0] = false; briefSeen[1] = false;
+  const dot = $('#brief-live-dot'); if (dot) dot.classList.remove('ok');
+  const txt = $('#brief-live-text'); if (txt) txt.textContent = 'Comprovant la càmera…';
+}
+
+function updateBriefLive() {
+  const two = state.players === 2;
+  const hasCam = !!video.srcObject && (state.mode !== 'tv' || state.tvStatus === 'live');
+  const dot = $('#brief-live-dot'), txt = $('#brief-live-text');
+  if (!hasCam) {
+    if (dot) dot.classList.remove('ok');
+    if (txt) txt.textContent = 'Sense càmera: pots jugar igualment movent el ratolí o el dit per la pantalla.';
+    return;
+  }
+  const eL = motion.energyFastL, eR = motion.energyFastR, e = motion.energySmooth;
+  let ok;
+  if (two) {
+    if (eL > 0.0035) briefSeen[0] = true;
+    if (eR > 0.0035) briefSeen[1] = true;
+    const c0 = $('#brief-check-0'), c1 = $('#brief-check-1');
+    if (c0) { c0.textContent = 'J1 · ' + (briefSeen[0] ? 'et veiem! ✓' : 'mou-te una mica…'); c0.classList.toggle('ok', briefSeen[0]); }
+    if (c1) { c1.textContent = 'J2 · ' + (briefSeen[1] ? 'et veiem! ✓' : 'mou-te una mica…'); c1.classList.toggle('ok', briefSeen[1]); }
+    ok = briefSeen[0] && briefSeen[1];
+    if (txt) txt.textContent = ok
+      ? 'Perfecte! Esteu els dos dins del joc. Ja podeu començar!'
+      : (briefSeen[0] || briefSeen[1]
+        ? 'Molt bé! Ara falta que l\'altre jugador es mogui a la seva meitat.'
+        : 'Moveu les mans a la vostra meitat per comprovar que la càmera us veu.');
+  } else {
+    if (e > 0.0035) briefSeen[0] = true;
+    const c0 = $('#brief-check-0');
+    if (c0) { c0.textContent = 'Càmera: ' + (briefSeen[0] ? 'et detecta! ✓' : 'esperant moviment…'); c0.classList.toggle('ok', briefSeen[0]); }
+    ok = briefSeen[0];
+    if (txt) txt.textContent = ok
+      ? 'Perfecte! La càmera et detecta. Ja pots començar!'
+      : 'Posa\'t davant la càmera i mou una mica els braços per comprovar-ho.';
+  }
+  if (dot) dot.classList.toggle('ok', !!ok);
+}
+
+function startBriefLoop() {
+  stopBriefLoop();
+  let last = performance.now();
+  briefLiveT = 0;
+  const tick = (ts) => {
+    if (state.screen !== 'brief') { briefRaf = 0; return; }
+    const dt = clamp((ts - last) / 1000, 0, 0.05);
+    last = ts;
+    const paused = state.mode === 'tv' && state.tvStatus !== 'live';
+    if (!paused) {
+      motion.update(dt);
+      briefLiveT -= dt;
+      if (briefLiveT <= 0) { briefLiveT = 0.2; updateBriefLive(); }
+    }
+    briefRaf = requestAnimationFrame(tick);
+  };
+  briefRaf = requestAnimationFrame(tick);
+  updateBriefLive();
+}
+function stopBriefLoop() {
+  if (briefRaf) { cancelAnimationFrame(briefRaf); briefRaf = 0; }
+}
+
+async function openBrief(def) {
+  if (state.mode === 'tv' && state.tvStatus !== 'live') { showScreen('tv'); updateModeUI(); return; }
+  wakeAudio();
+  sfx.click();
+  if (state.screen !== 'brief') sfx.swoosh();
+  await withLoading('Preparant el lloc de joc…', 600, async () => {
+    if (state.mode === 'solo') await ensureLocalCamera();
+  });
+  state.gameDef = def;
+  motion.reset();
+  fillBrief(def);
+  syncPreview();
+  showScreen('brief');
+  motion.attach($('#preview'));
+  startBriefLoop();
+  setTimeout(() => {
+    const b = $('#btn-brief-start');
+    if (b && state.screen === 'brief') b.focus({ preventScroll: true });
+  }, 80);
+}
+
+function closeBrief() {
+  stopBriefLoop();
+  motion.attach(video);
+  sfx.click();
+  showScreen('menu');
+  buildMenu();
+  updateModeUI();
+}
+
 /* ---------- Entrades ---------- */
 $$('.mode-btn').forEach((b) => b.addEventListener('click', () => {
   wakeAudio();
@@ -649,13 +840,15 @@ $('#btn-copy').addEventListener('click', async () => {
 $('#btn-tv-back').addEventListener('click', switchToSolo);
 $('#btn-tv-exit').addEventListener('click', () => { $('#tv-overlay').hidden = true; quitGame(); });
 $('#btn-quit').addEventListener('click', quitGame);
-$('#btn-again').addEventListener('click', () => { if (state.gameDef) startGame(state.gameDef); });
+$('#btn-again').addEventListener('click', () => { if (state.gameDef) openBrief(state.gameDef); });
+$('#btn-brief-back').addEventListener('click', closeBrief);
+$('#btn-brief-start').addEventListener('click', () => { if (state.gameDef) startGame(state.gameDef); });
 $('#btn-photo').addEventListener('click', takePhoto);
 $('#btn-menu').addEventListener('click', backToMenu);
 
 // El punter tambe fa de "moviment" (per jugar sense camera o provar).
 window.addEventListener('pointermove', (e) => {
-  if (state.screen !== 'game' || state.phase !== 'playing') return;
+  if ((state.screen !== 'game' || state.phase !== 'playing') && state.screen !== 'brief') return;
   if (e.target && e.target.closest && e.target.closest('button')) return;
   motion.pulse(e.clientX, e.clientY, 0.95, e.pointerType === 'mouse' ? 46 : 58);
 }, { passive: true });
@@ -671,13 +864,14 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (!$('#modal-help').hidden) { $('#modal-help').hidden = true; return; }
     if (state.screen === 'game') quitGame();
+    else if (state.screen === 'brief') closeBrief();
     else if (state.screen === 'tv') switchToSolo();
     else if (state.screen === 'results') backToMenu();
     return;
   }
   if (state.screen === 'menu' && /^[1-9]$/.test(e.key)) {
     const g = GAMES[Number(e.key) - 1];
-    if (g) { if (state.mode === 'tv' && state.tvStatus !== 'live') return; startGame(g); }
+    if (g) { if (state.mode === 'tv' && state.tvStatus !== 'live') return; openBrief(g); }
   }
 });
 

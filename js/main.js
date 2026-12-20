@@ -95,7 +95,7 @@ function buildMenu() {
     btn.style.setProperty('--accent', g.color);
     btn.style.setProperty('--i', String(i));
     btn.innerHTML = `<div class="card-icon">${g.emoji}</div><h3>${g.title}</h3><p>${g.tagline}</p>` +
-      `<div class="card-meta"><span>⏱ ${g.duration} s</span><span class="card-best">${best ? '🏆 ' + best : '🆕 Sense rècord'}</span></div><kbd>${i + 1}</kbd>`;
+      `<div class="card-meta"><span>⏱ ${g.duration} s</span><span class="card-best">${best ? '🏆 ' + best : '🆕 Sense rècord'}</span></div>` + (i < 9 ? `<kbd>${i + 1}</kbd>` : '');
     btn.addEventListener('click', () => { wakeAudio(); openBrief(g); });
     grid.appendChild(btn);
   });
@@ -418,7 +418,13 @@ const LOADING_LINES = {
   bubbles: 'Inflant les bombolles…',
   ball: 'Donant corda a la pilota…',
   defend: 'Vigilant la perla màgica…',
-  statue: 'Congelant el gel…'
+  statue: 'Congelant el gel…',
+  mirror: 'Girant el mirall màgic…',
+  soccer: 'Pintant les línies del camp…',
+  fish: 'Omplint l\'aigua de bombolles…',
+  rhythm: 'Afinant el ritme d\'en Pop…',
+  sequence: 'Preparant les bombolles de memòria…',
+  tug: 'Tibant la corda…'
 };
 
 async function startGame(def) {
@@ -638,7 +644,7 @@ function syncPreview() {
   if (box) box.classList.toggle('no-cam', !src);
 }
 
-const HOLD_GAMES = ['bubbles', 'ball', 'defend'];
+const HOLD_GAMES = ['bubbles', 'ball', 'defend', 'mirror', 'soccer', 'fish', 'rhythm', 'sequence'];
 
 function briefSteps(def, two) {
   const steps = [def.howto];

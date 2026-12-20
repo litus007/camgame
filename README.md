@@ -13,10 +13,16 @@ La teva imatge de la càmera surt a la pantalla (com un mirall) i els jocs detec
 | 3 | ⚽ La pilota màgica | Mantén la pilota enlaire amb cops de mà. Tres vides. |
 | 4 | 🛡️ Defensa del Pop | Atrapa els intrusos marins abans que arribin a la perla. Tres vides. |
 | 5 | ❄️ Mou-te i congela't | Mou el cos quan surt MOU-TE i queda't quiet quan surt CONGELA'T. Tres vides. |
+| 6 | 🪞 El mirall boig | Toca les dianes mentre la imatge gira i es capgira. |
+| 7 | ⚽ Futbol amb el cap | Xuta les pilotes cap a la porteria amb el cap o les mans. |
+| 8 | 🐟 Atrapa el peix daurat | Mantén la mà sobre el peix per atrapar-lo abans que fugi. |
+| 9 | 🎵 El ritme del Pop | Toca les notes quan arriben a la línia brillant. |
+| 10 | 🧠 Seqüència màgica | Memoritza l'ordre de les bombolles i repeteix-lo. |
+| 11 | 🪢 Estira la corda | Belluga el cos per arrossegar la perla i guanyar en Pop. |
 
 ## Menú i extres
 
-- **Selector de jocs**: targetes grans amb el rècord de cada joc. També es pot triar amb les tecles 1–5.
+- **Selector de jocs**: targetes grans amb el rècord de cada joc. També es pot triar amb les tecles 1–9.
 - **Guia abans de cada joc**: en triar un joc s'obre una pantalla prèvia amb una il·lustració de com es juga, els passos, la durada i una **guia de posició** dins d'un marc de càmera. La guia mostra la càmera en directe amb la silueta de com t'has de col·locar (un jugador al centre, o J1 a l'esquerra i J2 a la dreta) i comprova en directe si la càmera et detecta.
 - **Botó «Comença el joc!»**: el joc no arrenca fins que el prems. Així ningú no es queda parat quan comença el compte enrere.
 - **Animacions i pantalles de càrrega**: cada canvi d'escena té animació d'entrada, les targetes apareixen escalonades, les il·lustracions floten i una pantalla de càrrega amb en Pop acompanya els canvis de menú a guia i de guia a joc.
@@ -27,7 +33,7 @@ La teva imatge de la càmera surt a la pantalla (com un mirall) i els jocs detec
 
 ## Com es "toca" un objecte virtual
 
-No hi ha cap botó real: tot es fa amb el moviment. Per evitar tocs accidentals, als jocs d'objectes (Bombolles boges, La pilota màgica i Defensa del Pop) cal **mantenir la mà o el cap sobre l'objecte un instant**. Mentre l'usuari hi és a sobre, un anell es va omplint al voltant de l'objecte; quan s'omple del tot, l'objecte es toca. Si el moviment marxa abans, l'anell es buida. El joc de fregar (Neteja el vidre) és contacte continu i el de congelar-se fa servir el moviment de tot el cos.
+No hi ha cap botó real: tot es fa amb el moviment. Per evitar tocs accidentals, als jocs d'objectes (Bombolles boges, La pilota màgica, Defensa del Pop, El mirall boig, Futbol amb el cap, Atrapa el peix daurat, El ritme del Pop i Seqüència màgica) cal **mantenir la mà o el cap sobre l'objecte un instant**. Mentre l'usuari hi és a sobre, un anell es va omplint al voltant de l'objecte; quan s'omple del tot, l'objecte es toca. Si el moviment marxa abans, l'anell es buida. El joc de fregar (Neteja el vidre) és contacte continu i el de congelar-se fa servir el moviment de tot el cos.
 
 ## Tres maneres de jugar
 
@@ -117,7 +123,7 @@ js/net.js          Senyals i connexió WebRTC mòbil ↔ TV
 js/camera.js       Lògica del mòbil càmera
 js/octopus.js      En Pop en SVG (amb estats d'ànim)
 js/audio.js        Sons sintetitzats amb WebAudio
-js/games/          Els cinc minijocs
+js/games/          Els onze minijocs
 vendor/qrcode.js   Generador de codis QR (llicència MIT)
 android/           App Android / Google TV (Kotlin + WebView, Gradle wrapper)
   .../LocalServer.kt   Servidor HTTPS local dins l'app (web + senyals mobil-TV)

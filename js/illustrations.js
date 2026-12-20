@@ -32,7 +32,13 @@ const BGS = {
   bubbles: ['#2a86e8', '#0a2f6b'],
   ball: ['#ffa531', '#b04400'],
   defend: ['#ec5a48', '#5c1a2a'],
-  statue: ['#8464f5', '#1c2a63']
+  statue: ['#8464f5', '#1c2a63'],
+  mirror: ['#7c5cff', '#2a1660'],
+  soccer: ['#2f9b57', '#0d3a20'],
+  fish: ['#0e91a8', '#06303f'],
+  rhythm: ['#ec4899', '#330a34'],
+  sequence: ['#f59e0b', '#4a2506'],
+  tug: ['#f97316', '#4a1c05']
 };
 
 const SCENES = {
@@ -108,7 +114,91 @@ const SCENES = {
       </g>
       ${figure(262, 150, 0.86, '#bfeaff', '#4c6f96', false)}
     </g>
-    ${spark(170, 34, 9, '#fff')} ${spark(352, 44, 7, '#ffe45c')}`
+    ${spark(170, 34, 9, '#fff')} ${spark(352, 44, 7, '#ffe45c')}`,
+
+  mirror: () => `
+    <g transform="translate(180 100)" opacity=".95">
+      <circle r="58" fill="none" stroke="#d9ccff" stroke-width="4" stroke-dasharray="10 10"/>
+      <circle r="38" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>
+      <path d="M-70 0 A70 70 0 0 1 0 -70" fill="none" stroke="#ffd21f" stroke-width="6" stroke-linecap="round"/>
+      <path d="M-8 -76 L0 -70 L-9 -62" fill="none" stroke="#ffd21f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <circle cx="112" cy="60" r="26" fill="#bba0ff" stroke="#fff" stroke-width="4"/>
+    <circle cx="112" cy="60" r="9" fill="#4a2fa8"/>
+    <circle cx="262" cy="140" r="22" fill="#bba0ff" stroke="#fff" stroke-width="4"/>
+    <circle cx="262" cy="140" r="8" fill="#4a2fa8"/>
+    ${spark(74, 148, 12, '#fff')} ${spark(300, 58, 9, '#ffe45c')}
+    ${hand(310, 168, -18, 0.95)}`,
+
+  soccer: () => `
+    <rect x="96" y="30" width="168" height="58" rx="8" fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width="4"/>
+    <g stroke="#fff" stroke-width="1.6" opacity=".6">
+      <path d="M112 30 L112 88 M136 30 L136 88 M160 30 L160 88 M184 30 L184 88 M208 30 L208 88 M232 30 L232 88"/>
+      <path d="M96 44 L264 44 M96 58 L264 58 M96 74 L264 74"/>
+    </g>
+    <circle cx="180" cy="152" r="30" fill="#fff" stroke="#0b2b4a" stroke-width="4"/>
+    <path d="M180 152 l-10 -14 l12 -9 l12 9 l-9 14 z" fill="#123055"/>
+    <circle cx="210" cy="140" r="7" fill="#123055"/><circle cx="152" cy="140" r="6" fill="#123055"/>
+    ${arrow(180, 122, 180, 96, '#ffe45c', 6)}
+    ${arrow(236, 118, 210, 132, '#ffe45c', 5)}
+    ${spark(120, 120, 8, '#fff')} ${spark(252, 60, 10, '#ffd21f')}
+    ${hand(120, 170, 26, 0.9)}`,
+
+  fish: () => `
+    <g transform="translate(186 104)">
+      <path d="M-46 0 L-80 -26 L-74 0 L-80 26 Z" fill="#ffb300"/>
+      <ellipse rx="56" ry="34" fill="#ffcc33" stroke="#0b2b4a" stroke-width="4"/>
+      <path d="M-6 -30 Q0 -60 28 -34" fill="#ffe27a" stroke="#0b2b4a" stroke-width="3"/>
+      <circle cx="30" cy="-6" r="10" fill="#fff"/><circle cx="33" cy="-6" r="5" fill="#0b2b4a"/>
+      <path d="M44 12 q8 8 0 14" fill="none" stroke="#0b2b4a" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="8" cy="-16" r="5" fill="#fff" opacity=".85"/>
+    </g>
+    <circle cx="186" cy="104" r="64" fill="none" stroke="#ffe45c" stroke-width="3" stroke-dasharray="8 10" opacity=".7"/>
+    ${spark(250, 58, 9, '#fff3b0')} ${spark(104, 150, 7, '#fff')}
+    ${hand(186, 34, 180, 0.9)}`,
+
+  rhythm: () => `
+    <rect x="70" y="24" width="220" height="152" rx="14" fill="rgba(0,0,0,.25)" stroke="#ff9bd2" stroke-width="3"/>
+    <g stroke="rgba(255,255,255,.45)" stroke-width="2">
+      <path d="M143 24 L143 176 M217 24 L217 176"/>
+    </g>
+    <g stroke="#ffd1ea" stroke-width="5" opacity=".95">
+      <path d="M70 154 L290 154"/>
+    </g>
+    <circle cx="180" cy="132" r="21" fill="#ff6bc0" stroke="#fff" stroke-width="4"/>
+    <path d="M188 122 v14 a7 7 0 1 1 -4 -6 v-12 z" fill="#3b0a3a"/>
+    <circle cx="180" cy="72" r="16" fill="#d94b9f" stroke="#fff" stroke-width="3" opacity=".85"/>
+    <circle cx="252" cy="44" r="13" fill="#d94b9f" stroke="#fff" stroke-width="3" opacity=".7"/>
+    ${arrow(180, 168, 180, 190, '#fff', 5)}
+    ${spark(126, 60, 8, '#fff')} ${spark(262, 128, 7, '#ffd1ea')}
+    ${hand(180, 178, 0, 0.86)}`,
+
+  sequence: () => `
+    <circle cx="120" cy="76" r="30" fill="#ffd21f" stroke="#fff" stroke-width="4"/>
+    <text x="120" y="84" text-anchor="middle" font-family="Baloo 2, Nunito, sans-serif" font-size="26" font-weight="900" fill="#4a2a00">1</text>
+    <circle cx="246" cy="76" r="30" fill="#2f9bff" stroke="#fff" stroke-width="4"/>
+    <text x="246" y="84" text-anchor="middle" font-family="Baloo 2, Nunito, sans-serif" font-size="26" font-weight="900" fill="#04223f">2</text>
+    <circle cx="246" cy="150" r="26" fill="#5ee08a" stroke="#fff" stroke-width="4" opacity=".55"/>
+    <circle cx="120" cy="150" r="26" fill="#ff6b5a" stroke="#fff" stroke-width="4" opacity=".55"/>
+    ${arrow(154, 70, 210, 72, '#fff', 5)}
+    ${arrow(250, 110, 252, 122, '#fff', 5)}
+    ${spark(182, 44, 8, '#fff')} ${spark(180, 176, 7, '#ffe45c')}
+    ${hand(88, 182, 18, 0.86)}`,
+
+  tug: () => `
+    <path d="M22 118 Q120 74 300 116" fill="none" stroke="#e0b070" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="160" cy="100" r="20" fill="#ffe45c" stroke="#8a5a00" stroke-width="4"/>
+    ${spark(154, 94, 7, '#fffbe0')}
+    <g transform="translate(306 108)">
+      <circle r="28" fill="#ffd21f" stroke="#0b2b4a" stroke-width="4"/>
+      <circle cx="-9" cy="-6" r="7" fill="#fff"/><circle cx="9" cy="-6" r="7" fill="#fff"/>
+      <circle cx="-8" cy="-5" r="3" fill="#0b2b4a"/><circle cx="10" cy="-5" r="3" fill="#0b2b4a"/>
+      <path d="M-14 -18 L-4 -11 M14 -18 L4 -11" stroke="#0b2b4a" stroke-width="3" stroke-linecap="round"/>
+      <path d="M-8 12 Q0 20 8 12" fill="none" stroke="#0b2b4a" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    ${hand(46, 150, -22, 1)} ${hand(80, 170, -8, 0.9)}
+    ${arrow(96, 104, 40, 112, '#ffd21f', 5)}
+    ${spark(210, 62, 8, '#fff')}`
 };
 
 export function gameDemoSVG(id) {

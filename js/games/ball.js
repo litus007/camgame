@@ -1,5 +1,5 @@
 /* Minijoc 3: La pilota màgica. Mantén la pilota enlaire amb cops de mà. */
-import { TAU, clamp, pick } from '../util.js';
+import { TAU, clamp, pick, Hold, drawHoldRing } from '../util.js';
 
 export default {
   id: 'ball',
@@ -18,7 +18,7 @@ export default {
 
     function resetBall() {
       const W = api.W, H = api.H;
-      ball = { x: W / 2, y: H * 0.36, vx: (Math.random() - 0.5) * 0.2 * W, vy: -0.2 * H, r: clamp(0.05 * Math.min(W, H * 1.25), 26, 54), rot: 0, spr: 0 };
+      ball = { x: W / 2, y: H * 0.36, vx: (Math.random() - 0.5) * 0.2 * W, vy: -0.2 * H, r: clamp(0.05 * Math.min(W, H * 1.25), 26, 54), rot: 0, spr: 0, h: new Hold(0.1, 3) };
       trail = [];
     }
     resetBall();
@@ -42,9 +42,10 @@ export default {
         if (ball.x > W - ball.r) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx) * 0.9; }
         if (ball.y < ball.r * 1.4) { ball.y = ball.r * 1.4; if (ball.vy < 0) ball.vy = Math.abs(ball.vy) * 0.7; }
 
-        // Cop: hi ha moviment a la pilota.
-        const s = api.motion.sample(ball.x, ball.y + ball.r * 0.2, ball.r * 1.35);
-        if (s > 0.13 && cooldown <= 0) {
+        // Cop: cal mantenir el moviment sobre la pilota un instant molt curt.
+        const s = api.motion.sample(ball.x, ball.y + ball.r * 0.2, ball.r * 1.4);
+        const pressed = ball.h.update(dt, s > 0.12);
+        if (pressed && cooldown <= 0) {
           const c = api.motion.centroid();
           let dir = 0;
           if (c) dir = clamp((ball.x - c.x) / (W * 0.22), -1, 1);
@@ -124,6 +125,8 @@ export default {
         ctx.beginPath(); ctx.arc(0, 0, r * 0.72, Math.PI * 1.1, Math.PI * 1.42); ctx.stroke();
         ctx.restore();
 
+        // anell de contacte (mentre s'aguanta el toc)
+        if (b.h.progress > 0.03) drawHoldRing(ctx, b.x, b.y, r * 1.32, b.h.progress, '#ffffff');
         // anell de cop
         if (b.spr > 0.05) {
           ctx.save();

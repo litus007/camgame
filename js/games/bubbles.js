@@ -1,5 +1,5 @@
 /* Minijoc 2: Bombolles bojes. Pessigues bombolles amb el moviment. */
-import { TAU, clamp, lerp, rand, pick } from '../util.js';
+import { TAU, clamp, lerp, rand, pick, Hold, drawHoldRing } from '../util.js';
 
 export default {
   id: 'bubbles',
@@ -22,7 +22,7 @@ export default {
       list.push({
         baseX, x: baseX, y: H + r + 6, r, vy: rand(0.10, 0.16) * H,
         wob: rand(6, 20) * (m / 700), wf: rand(0.9, 2.1), ph: rand(0, TAU),
-        age: 0, gold: Math.random() < 0.13
+        age: 0, gold: Math.random() < 0.13, h: new Hold(0.2)
       });
     }
     function popBubble(b, i) {
@@ -56,8 +56,9 @@ export default {
           b.age += dt;
           b.y -= b.vy * dt;
           b.x = b.baseX + Math.sin(b.age * b.wf * 2 + b.ph) * b.wob;
-          const s = api.motion.sample(b.x, b.y, b.r * 1.1);
-          if (s > 0.16) { popBubble(b, i); continue; }
+          // Cal mantenir el moviment sobre la bombolla un instant (anell de progrés).
+          const s = api.motion.sample(b.x, b.y, b.r * 1.15);
+          if (b.h.update(dt, s > 0.12)) { popBubble(b, i); continue; }
           if (b.y < -b.r * 1.6) list.splice(i, 1);
           else if (list.length > 24) list.splice(0, 1);
         }
@@ -90,6 +91,7 @@ export default {
           ctx.lineCap = 'round';
           ctx.beginPath(); ctx.arc(0, 0, b.r * 0.68, Math.PI * 1.08, Math.PI * 1.42); ctx.stroke();
           if (b.gold) drawStar(ctx, 0, 0, b.r * 0.5, '#fff6c9', '#e89400');
+          drawHoldRing(ctx, 0, 0, b.r * 1.12, b.h.progress, b.gold ? '#fff3b0' : '#ffffff');
           ctx.restore();
         }
       }

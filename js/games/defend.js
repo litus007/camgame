@@ -1,5 +1,5 @@
 /* Minijoc 4: Defensa del Pop. Atrapa els intrusos abans que arribin a la perla. */
-import { TAU, clamp, lerp, rand, pick } from '../util.js';
+import { TAU, clamp, lerp, rand, pick, Hold, drawHoldRing } from '../util.js';
 
 const KINDS = [
   { type: 'grump', color: '#6e5bff', dark: '#3d2fb0', r: 0.052 },
@@ -37,7 +37,7 @@ export default {
       enemies.push({
         x, y, r, kind: k, speed: rand(0.085, 0.14) * H * (1 + t / 70),
         ph: rand(0, TAU), rot: 0, spin: rand(-2.5, 2.5), knocked: false, vx: 0, vy: 0, age: 0,
-        tx: c.x + rand(-0.04, 0.04) * W, ty: c.y + rand(-0.03, 0.03) * H
+        tx: c.x + rand(-0.04, 0.04) * W, ty: c.y + rand(-0.03, 0.03) * H, h: new Hold(0.22)
       });
     }
 
@@ -68,8 +68,9 @@ export default {
           e.y += (ny + nx * wob) * e.speed * dt;
           e.rot = clamp((e.x - e.tx) * 0.002, -0.3, 0.3);
 
-          const hit = api.motion.sample(e.x, e.y, e.r * 1.2);
-          if (hit > 0.15) {
+          // Cal mantenir el moviment sobre l'intrús un instant (anell de progrés).
+          const touching = api.motion.sample(e.x, e.y, e.r * 1.25) > 0.12;
+          if (e.h.update(dt, touching)) {
             e.knocked = true;
             e.vx = -nx * 1.1 * H + rand(-0.1, 0.1) * H;
             e.vy = -ny * 1.1 * H + rand(-0.1, 0.1) * H;
@@ -115,7 +116,10 @@ export default {
         ctx.lineWidth = 4; ctx.strokeStyle = '#8a5a00'; ctx.stroke();
         ctx.restore();
 
-        for (const e of enemies) drawEnemy(ctx, e);
+        for (const e of enemies) {
+          drawEnemy(ctx, e);
+          if (!e.knocked) drawHoldRing(ctx, e.x, e.y, e.r * 1.24, e.h.progress, '#ffe45c');
+        }
       }
     };
   }

@@ -638,8 +638,13 @@ function syncPreview() {
   if (box) box.classList.toggle('no-cam', !src);
 }
 
+const HOLD_GAMES = ['bubbles', 'ball', 'defend'];
+
 function briefSteps(def, two) {
   const steps = [def.howto];
+  if (HOLD_GAMES.includes(def.id)) {
+    steps.push('Mantén la mà (o el cap) sobre l\'objecte un instant: veuràs un anell que es va omplint fins que es toca. Si et mous massa aviat, l\'anell es buida.');
+  }
   if (two) {
     steps.push('Mode 2 jugadors: el J1 juga a la meitat esquerra i el J2 a la dreta. Cada un es mou a la seva meitat.');
     steps.push('Teniu ' + def.duration + ' segons. Guanya qui faci més punts!');

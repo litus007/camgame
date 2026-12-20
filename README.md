@@ -25,6 +25,10 @@ La teva imatge de la càmera surt a la pantalla (com un mirall) i els jocs detec
 - **Efectes de so** amb botó per apagar-los, i **sensibilitat** de la càmera ajustable.
 - **Foto** al final de cada partida i ajuda integrada («Com es juga»).
 
+## Com es "toca" un objecte virtual
+
+No hi ha cap botó real: tot es fa amb el moviment. Per evitar tocs accidentals, als jocs d'objectes (Bombolles boges, La pilota màgica i Defensa del Pop) cal **mantenir la mà o el cap sobre l'objecte un instant**. Mentre l'usuari hi és a sobre, un anell es va omplint al voltant de l'objecte; quan s'omple del tot, l'objecte es toca. Si el moviment marxa abans, l'anell es buida. El joc de fregar (Neteja el vidre) és contacte continu i el de congelar-se fa servir el moviment de tot el cos.
+
 ## Tres maneres de jugar
 
 1. **Juga aquí** (un aparell fa de càmera i de pantalla): mòbil, tauleta, portàtil o ordinador amb càmera frontal. La imatge de la càmera queda al fons i el joc es dibuixa a sobre.

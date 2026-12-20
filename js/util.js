@@ -5,6 +5,36 @@ export const rand = (a, b) => a + Math.random() * (b - a);
 export const pick = (arr) => arr[(Math.random() * arr.length) | 0];
 export const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
 
+/* Contacte amb objectes virtuals: com que no hi ha cap botó real, l'usuari ha de
+   mantenir el moviment sobre l'objecte un petit temps (dwell) per confirmar el "toc". */
+export class Hold {
+  constructor(need = 0.22, decay = 2.6) { this.need = need; this.decay = decay; this.t = 0; }
+  get progress() { return Math.min(1, this.t / this.need); }
+  reset() { this.t = 0; }
+  update(dt, touching) {
+    if (touching) {
+      this.t += dt;
+      if (this.t >= this.need) { this.t = 0; return true; }
+    } else if (this.t > 0) {
+      this.t = Math.max(0, this.t - dt * this.decay);
+    }
+    return false;
+  }
+}
+
+/* Anell de progrés que es va omplint mentre l'usuari manté el "toc". */
+export function drawHoldRing(ctx, x, y, r, progress, color = '#ffffff') {
+  if (progress <= 0.03) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(3, r * 0.16);
+  ctx.strokeStyle = 'rgba(4,24,44,0.5)';
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, progress)); ctx.stroke();
+  ctx.restore();
+}
+
 export class Particles {
   constructor() { this.list = []; }
   clear() { this.list.length = 0; }

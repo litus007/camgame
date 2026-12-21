@@ -36,6 +36,10 @@
             <button class="player-btn active" data-players="1" role="tab" type="button">👤 1 jugador</button>
             <button class="player-btn" data-players="2" role="tab" type="button">👥 2 jugadors</button>
           </div>
+          <div class="mode-switch layout-switch" id="duo-layout" role="tablist" aria-label="Manera de jugar de dos" hidden>
+            <button class="layout-btn active" data-layout="split" role="tab" type="button">⬛⬛ Pantalla partida</button>
+            <button class="layout-btn" data-layout="turns" role="tab" type="button">🔄 Per torns</button>
+          </div>
         </div>
         <p id="mode-hint" class="mode-hint"></p>
         <p id="players-hint" class="mode-hint players-hint"></p>
@@ -156,6 +160,15 @@
   </div>
 
   <div id="countdown" class="countdown hidden"></div>
+
+  <div id="turn-card" class="turn-overlay" hidden>
+    <div class="turn-card">
+      <h3 id="turn-title">Torn 1 acabat!</h3>
+      <p id="turn-score" class="turn-score"></p>
+      <p id="turn-next" class="turn-next"></p>
+      <button id="btn-turn-go" class="btn primary btn-start" type="button">▶ Comença el torn 2</button>
+    </div>
+  </div>
 
   <div id="tv-overlay" class="tv-overlay" hidden>
     <div class="tv-overlay-card">

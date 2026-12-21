@@ -841,3 +841,44 @@ button.air-target { outline: 4px solid var(--yellow); outline-offset: 3px; box-s
   .brief-steps { font-size: 11px; }
   .btn-start { font-size: 15px; }
 }
+
+/* ---------- Dos jugadors: pantalla partida o per torns ---------- */
+.layout-switch { }
+.layout-btn {
+  border: 0; background: transparent; color: #cfe8ff; font-weight: 800;
+  font-size: clamp(13px, 1.25vw, 16px); padding: 10px 18px; border-radius: 999px; cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.layout-btn:hover { color: #fff; }
+.layout-btn.active { background: var(--teal); color: #04222b; box-shadow: 0 3px 0 #118a80; }
+.layout-btn:focus-visible { outline: 4px solid var(--yellow); outline-offset: 2px; }
+
+/* En per torns, el marcador del jugador que juga es veu més fort. */
+#hud.turns .hud-side { opacity: .45; }
+#hud.turns .hud-side.is-turn { opacity: 1; }
+#hud.turns .hud-side.is-turn .hud-score { box-shadow: 0 0 0 3px rgba(255, 210, 31, .45); }
+
+/* Canvi de torn */
+.turn-overlay {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px;
+  background: rgba(3, 18, 34, .82); backdrop-filter: blur(6px);
+}
+.turn-card {
+  width: min(520px, 100%); text-align: center; padding: clamp(16px, 3vw, 30px);
+  background: rgba(8, 40, 72, .96); border: 2px solid rgba(255, 210, 31, .55); border-radius: 26px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+  animation: briefIn .35s cubic-bezier(.2, 1.2, .3, 1) both;
+}
+.turn-card h3 { margin: 0 0 8px; font-size: clamp(22px, 3vw, 32px); font-weight: 900; color: var(--yellow); }
+.turn-score { margin: 0 0 8px; font-size: clamp(18px, 2.4vw, 24px); font-weight: 800; }
+.turn-score strong { color: var(--yellow); }
+.turn-next { margin: 0 0 18px; font-size: clamp(14px, 1.6vw, 17px); color: #dff3ff; line-height: 1.35; }
+
+@media (max-width: 560px) {
+  .layout-btn { flex: 1 1 40%; min-width: 0; padding: 6px 4px; font-size: 11px; line-height: 1.15; white-space: normal; text-align: center; }
+  .turn-card { padding: 14px; border-radius: 20px; }
+  .turn-card h3 { font-size: 20px; }
+  .turn-score { font-size: 16px; }
+  .turn-next { font-size: 12.5px; margin-bottom: 12px; }
+  .turn-card .btn-start { font-size: 15px; padding: 9px 16px; }
+}

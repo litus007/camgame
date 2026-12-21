@@ -28,7 +28,8 @@ const state = {
   scores: [0, 0], livesArr: [Infinity, Infinity], maxLivesArr: [0, 0],
   over: [false, false], objectives: ['', ''],
   last: 0, cdT: 0, cdLast: 99,
-  toastT: null, coachT: [null, null], duo: null
+  toastT: null, coachT: [null, null], duo: null,
+  duoLayout: 'split', split: false, turns: false, turnIndex: 0, slot: [0]
 };
 
 /* Es tracta d'una TV o de l'app de Google TV? Un mobil mai no ho es, encara que
@@ -172,12 +173,19 @@ function updateModeUI() {
 }
 
 function updatePlayersUI() {
+  const two = state.players === 2;
   $$('.player-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.players) === state.players));
+  const layout = $('#duo-layout');
+  if (layout) {
+    layout.hidden = !two;
+    $$('.layout-btn').forEach((b) => b.classList.toggle('active', b.dataset.layout === state.duoLayout));
+  }
   const hint = $('#players-hint');
   if (hint) {
-    hint.textContent = state.players === 2
-      ? 'Mode 2 jugadors: la pantalla es parteix en dos. El Jugador 1 juga a l\'esquerra i el Jugador 2 a la dreta, cada un a la seva meitat!'
-      : '';
+    hint.textContent = !two ? ''
+      : state.duoLayout === 'turns'
+        ? 'Per torns: primer juga J1 amb tota la pantalla i després J2. Canvieu de lloc entre els dos torns. Els jocs de duel sempre van a pantalla partida.'
+        : 'Pantalla partida: J1 a l\'esquerra i J2 a la dreta, cada un a la seva meitat.';
   }
 }
 
@@ -427,7 +435,7 @@ function makeLocalMotion(offX, halfW) {
   };
 }
 function makeApi(index, offX, halfW) {
-  const two = state.players === 2;
+  const two = state.split;
   const motionProxy = two ? makeLocalMotion(offX, halfW) : motion;
   return {
     player: index,
@@ -437,7 +445,7 @@ function makeApi(index, offX, halfW) {
     sfx,
     get W() { return two ? halfW : view.w; },
     get H() { return view.h; },
-    say(text, mood = 'happy', ms = 2400) { coachSay(index, text, mood, ms); },
+    say(text, mood = 'happy', ms = 2400) { coachSay(state.turns ? 0 : index, text, mood, ms); },
     addScore(n) { state.scores[index] += n; updateScores(); },
     addScoreTo(i, n) { if (i === 0 || i === 1) { state.scores[i] += n; updateScores(); } },
     setLives(n) {
@@ -459,8 +467,15 @@ function setCountdown(text, cls) {
 }
 function playerFinished(index) {
   state.over[index] = true;
+  if (state.turns && state.phase === 'playing') {
+    if (state.turnIndex === 0) endTurn(); else finishGame();
+    return;
+  }
   if (state.over.slice(0, state.games.length).every(Boolean)) finishGame();
 }
+
+// En mode per torns, l'index del joc i el del jugador no sempre coincideixen.
+function slotOf(i) { return state.slot[i] == null ? i : state.slot[i]; }
 
 function frame(ts) {
   requestAnimationFrame(frame);
@@ -488,13 +503,14 @@ function frame(ts) {
       state.timer -= dt;
       for (let i = 0; i < state.games.length; i++) {
         if (state.phase !== 'playing') break;
-        if (state.over[i]) continue;
-        try { state.games[i].update(dt); } catch (e) { console.error(e); state.over[i] = true; }
-        pParticles[i].update(dt);
+        const s = slotOf(i);
+        if (state.over[s]) continue;
+        try { state.games[i].update(dt); } catch (e) { console.error(e); state.over[s] = true; }
+        pParticles[s].update(dt);
       }
       if (state.phase === 'playing') {
-        if (state.over.slice(0, state.games.length).every(Boolean)) finishGame();
-        else if (state.timer <= 0) finishGame();
+        if (state.slot.every((s) => state.over[s])) runEnded();
+        else if (state.timer <= 0) runEnded();
         else $('#hud-timer-fill').style.width = (clamp(state.timer / state.gameDef.duration, 0, 1) * 100) + '%';
       }
     }
@@ -516,7 +532,7 @@ function frame(ts) {
       ctx.translate(offX, 0);
     }
     try { state.games[i].draw(ctx, gw, view.h); } catch (e) { /* ignore */ }
-    pParticles[i].draw(ctx);
+    pParticles[slotOf(i)].draw(ctx);
     if (CAM_SELF_GAMES.has(state.gameDef && state.gameDef.id)) {
       drawSelfView(gw / 2 - selfW / 2, view.h - selfH - 12, selfW, selfH);
     }
@@ -548,6 +564,83 @@ const LOADING_LINES = {
   tug: 'Tibant la corda…'
 };
 
+/* ---------- Per torns: un jugador darrere l'altre a pantalla completa ---------- */
+function updateTurnHud() {
+  const hud = $('#hud');
+  if (hud) hud.classList.toggle('turns', state.turns);
+  $$('.hud-side').forEach((el) => el.classList.remove('is-turn'));
+  if (!state.turns) return;
+  const side = $(state.turnIndex === 0 ? '.hud-p1' : '.hud-p2');
+  if (side) side.classList.add('is-turn');
+}
+function hideTurnCard() { const c = $('#turn-card'); if (c) c.hidden = true; }
+function showTurnCard(pts) {
+  const card = $('#turn-card');
+  if (!card) { beginTurn(state.gameDef, 1); return; }
+  const name = duoLabel(1);
+  $('#turn-title').textContent = '✅ Torn 1 acabat!';
+  $('#turn-score').innerHTML = '<strong>' + escHTML(duoLabel(0)) + '</strong>: ' + pts + ' punts';
+  $('#turn-next').textContent = 'Ara juga ' + name + '. Canvieu de lloc i prem el botó quan estigui a punt.';
+  $('#btn-turn-go').textContent = '▶ Comença el torn de ' + name;
+  card.hidden = false;
+  sfx.good();
+  setTimeout(() => { const b = $('#btn-turn-go'); if (b && !card.hidden) b.focus({ preventScroll: true }); }, 60);
+}
+
+function beginTurn(def, idx) {
+  const name = duoLabel(idx);
+  hideTurnCard();
+  state.turnIndex = idx;
+  state.games = [];
+  state.slot = [idx];
+  state.over = [false, false];
+  state.livesArr = [Infinity, Infinity]; state.maxLivesArr = [0, 0];
+  state.objectives = ['', ''];
+  state.timer = def.duration; state.elapsed = 0;
+  state.phase = 'countdown'; state.cdT = 3.2; state.cdLast = 99;
+  $('#hud-score').textContent = String(Math.floor(state.scores[0]));
+  $('#hud-score2').textContent = String(Math.floor(state.scores[1]));
+  $('#hud-lives').hidden = true; $('#hud-lives').innerHTML = '';
+  $('#hud-lives2').hidden = true; $('#hud-lives2').innerHTML = '';
+  $('#hud-objective').textContent = '';
+  $('#hud-timer-fill').style.width = '100%';
+  $('#countdown').className = 'countdown hidden';
+  pParticles.forEach((p) => p.clear());
+  updateTurnHud();
+  try {
+    state.games.push(def.create(makeApi(idx, 0, view.w)));
+  } catch (e) {
+    console.error(e);
+    state.games = [];
+    state.turns = false;
+    state.split = state.players === 2;
+    showToast('No s\'ha pogut iniciar el joc.');
+    showScreen('menu');
+    return;
+  }
+  motion.reset();
+  coachSay(0, idx === 0
+    ? 'Torn de ' + name + '! ' + def.howto
+    : 'Ara el torn de ' + name + '! Endavant! ' + def.howto, 'happy', 5200);
+  state.last = performance.now();
+}
+
+function endTurn() {
+  if (state.phase !== 'playing') return;
+  state.phase = 'turn';
+  state.games = [];
+  $('#countdown').className = 'countdown hidden';
+  pParticles.forEach((p) => p.clear());
+  if (state.turnIndex === 0) showTurnCard(Math.max(0, Math.floor(state.scores[0])));
+  else finishGame();
+}
+
+// Fi de la ronda: al primer torn es passa el relleu, al segon es comparen els punts.
+function runEnded() {
+  if (state.turns && state.phase === 'playing' && state.turnIndex === 0) endTurn();
+  else finishGame();
+}
+
 async function startGame(def) {
   if (state.mode === 'tv' && state.tvStatus !== 'live') {
     showScreen('tv'); updateModeUI();
@@ -558,19 +651,23 @@ async function startGame(def) {
   wakeAudio();
   sfx.ready();
   const two = state.players === 2;
+  // Els jocs de duel necessiten els dos jugadors alhora: sempre a pantalla partida.
+  const turns = two && state.duoLayout === 'turns' && !def.duoOnly;
   await withLoading(LOADING_LINES[def.id] || 'Preparant el joc…', 650, async () => {
     if (state.mode === 'solo') await ensureLocalCamera();
   });
   pParticles.forEach((p) => p.clear());
   state.gameDef = def; state.games = [];
+  state.turns = turns;
+  state.split = two && !turns;
+  state.turnIndex = 0;
+  state.slot = two && !turns ? [0, 1] : [0];
   state.duo = two ? { pull: [0, 0] } : null;
   state.scores = [0, 0]; state.timer = def.duration; state.elapsed = 0;
   state.over = [false, false];
   state.livesArr = [Infinity, Infinity]; state.maxLivesArr = [0, 0];
   state.objectives = ['', ''];
 
-  $('#hud-score').textContent = '0';
-  $('#hud-score2').textContent = '0';
   loadDuoPicks();
   $('#hud-score-label').textContent = two ? duoLabel(0) : 'Punts';
   const label2 = $('#hud-score-label2');
@@ -582,14 +679,22 @@ async function startGame(def) {
   $('#hud-timer-fill').style.width = '100%';
   $('#countdown').className = 'countdown hidden';
   $('#tv-overlay').hidden = !(state.mode === 'tv' && state.tvStatus !== 'live');
-  $('#coach2').hidden = !two;
+  $('#coach2').hidden = !(two && !turns);
   setMascot($('#coach'), 'happy', '');
   setMascot($('#coach2'), 'happy', '');
+  hideTurnCard();
   showScreen('game');
   motion.attach(video);
   motion.reset();
   motion.setSensitivity(settings.sens);
 
+  if (turns) {
+    beginTurn(def, 0);
+    return;
+  }
+  $('#hud-score').textContent = '0';
+  $('#hud-score2').textContent = '0';
+  updateTurnHud();
   try {
     if (two) {
       const halfW = view.w / 2;
@@ -617,7 +722,8 @@ function finishGame() {
   state.phase = 'over';
   $('#countdown').className = 'countdown hidden';
   const def = state.gameDef;
-  const two = state.games.length === 2;
+  const turns = state.turns;
+  const two = state.players === 2;
   const scores = [Math.floor(state.scores[0]), Math.floor(state.scores[1])].map((s) => Math.max(0, s));
   const starsOf = (sc) => def.stars.reduce((n, th) => n + (sc >= th ? 1 : 0), 0);
   const starsEl = $('#results-stars');
@@ -639,7 +745,7 @@ function finishGame() {
     const card = (i, s, rec) => {
       const p = i === 0 ? p1 : p2;
       const name = p ? p.name : 'Jugador ' + (i + 1);
-      const side = i === 0 ? 'ESQUERRA' : 'DRETA';
+      const side = turns ? 'torn ' + (i + 1) : (i === 0 ? 'ESQUERRA' : 'DRETA');
       return `<div class="duo-card p${i + 1}">` +
         (p ? `<div class="duo-avatar">${avatarHTML(p.photo)}</div>` : '') +
         `<div class="duo-name">${escHTML(name)} · ${side}</div>` +
@@ -694,12 +800,18 @@ function finishGame() {
     setMascot($('#results-mascot'), mood, line);
     if (stars >= 2) sfx.cheer(); else sfx.good();
   }
+  state.turns = false;
+  state.split = state.players === 2;
+  hideTurnCard();
+  updateTurnHud();
   buildMenu();
   showScreen('results');
 }
 
 function quitGame() {
   state.games = []; state.phase = 'idle';
+  state.turns = false; state.split = state.players === 2;
+  hideTurnCard();
   pParticles.forEach((p) => p.clear());
   $('#countdown').className = 'countdown hidden';
   $('#tv-overlay').hidden = true;
@@ -708,6 +820,8 @@ function quitGame() {
 }
 function backToMenu() {
   state.games = []; state.phase = 'idle';
+  state.turns = false; state.split = state.players === 2;
+  hideTurnCard();
   pParticles.forEach((p) => p.clear());
   if (state.mode === 'tv' && state.tvStatus !== 'live') showScreen('tv'); else showScreen('menu');
   updateModeUI();
@@ -924,7 +1038,8 @@ function showDuoProfiles() {
     const group = document.createElement('div');
     group.className = 'duo-pick';
     const title = document.createElement('h4');
-    title.textContent = (i === 0 ? '👤 J1 · esquerra' : '👤 J2 · dreta') + ' · qui juga?';
+    const turns = state.duoLayout === 'turns';
+    title.textContent = (i === 0 ? '👤 J1' : '👤 J2') + (turns ? '' : (i === 0 ? ' · esquerra' : ' · dreta')) + ' · qui juga?';
     const picks = document.createElement('div');
     picks.className = 'picks';
     const none = document.createElement('button');
@@ -1222,8 +1337,14 @@ function briefSteps(def, two) {
     steps.push('Mantén la mà (o el cap) sobre l\'objecte un instant: veuràs un anell que es va omplint fins que es toca. Si et mous massa aviat, l\'anell es buida.');
   }
   if (two) {
-    steps.push('Mode 2 jugadors: el J1 juga a la meitat esquerra i el J2 a la dreta. Cada un es mou a la seva meitat.');
-    steps.push('Teniu ' + def.duration + ' segons. Guanya qui faci més punts!');
+    const turns = state.duoLayout === 'turns' && !def.duoOnly;
+    steps.push(turns
+      ? 'Per torns: primer juga ' + duoLabel(0) + ' amb tota la pantalla i després ' + duoLabel(1) + '. Canvieu de lloc quan acabi el primer torn.'
+      : 'Mode 2 jugadors: el J1 juga a la meitat esquerra i el J2 a la dreta. Cada un es mou a la seva meitat.');
+    steps.push(turns
+      ? 'Cada torn dura ' + def.duration + ' segons. Guanya qui faci més punts!' +
+        (def.duoOnly ? ' Aquest joc de duel va sempre a pantalla partida, amb els dos alhora.' : '')
+      : 'Teniu ' + def.duration + ' segons. Guanya qui faci més punts!');
   } else {
     steps.push('Tens ' + def.duration + ' segons. Mou el cos, les mans o el cap per tocar les coses de la pantalla.');
     steps.push('Quan surti el 3, 2, 1… ja pots començar a moure\'t!');
@@ -1239,17 +1360,24 @@ function fillBrief(def) {
   $('#brief-icon').textContent = def.emoji;
   $('#brief-title').textContent = def.title;
   $('#brief-tagline').textContent = def.tagline;
-  $('#brief-time').textContent = '⏱ ' + def.duration + ' s';
-  $('#brief-mode').textContent = two ? '👥 2 jugadors' : '👤 1 jugador';
+  const turns = two && state.duoLayout === 'turns' && !def.duoOnly;
+  $('#brief-time').textContent = '⏱ ' + (turns ? def.duration + ' s cadascú' : def.duration + ' s');
+  $('#brief-mode').textContent = two
+    ? (turns ? '👥 2 jugadors · per torns' : '👥 2 jugadors · pantalla partida')
+    : '👤 1 jugador';
   $('#brief-demo').innerHTML = gameDemoSVG(def.id);
   $('#brief-steps').innerHTML = briefSteps(def, two).map((s) => `<li>${s}</li>`).join('');
   // Cada joc diu si n'hi ha prou amb mig cos o cal veure tot el cos.
   const fullBody = def.frame === 'full';
-  $('#brief-guide').innerHTML = positionGuideSVG(two, fullBody ? 'full' : 'upper');
+  $('#brief-guide').innerHTML = positionGuideSVG(two && !turns, fullBody ? 'full' : 'upper');
   $('#brief-guide-tag').textContent = two
-    ? 'J1 a l\'esquerra · J2 a la dreta'
+    ? (turns ? 'Primer J1 · després J2' : 'J1 a l\'esquerra · J2 a la dreta')
     : (fullBody ? 'Que es vegi tot el cos' : 'Posa\'t dins del marc');
-  $('#brief-tip').textContent = two
+  $('#brief-tip').textContent = two && turns
+    ? (fullBody
+      ? 'Posa\'t a dos metres de la càmera amb tot el cos dins del marc. Quan s\'acabi el torn, canvia de lloc amb l\'altre jugador.'
+      : 'Posa\'t a un metre i mig de la càmera amb el cap i les mans dins del marc. Quan s\'acabi el torn, canvia de lloc amb l\'altre jugador.')
+    : two
     ? (fullBody
       ? 'Poseu-vos un a cada meitat, a dos metres de la càmera. Que es vegi tot el cos de tots dos, del cap fins als peus.'
       : 'Poseu-vos un a cada meitat, a un metre i mig de la càmera. Que es vegin el cap i les mans de tots dos.')
@@ -1380,7 +1508,25 @@ $$('.player-btn').forEach((b) => b.addEventListener('click', () => {
   }
 }));
 try { state.players = localStorage.getItem('poptoy.players') === '2' ? 2 : 1; } catch (e) { /* ignore */ }
+try { state.duoLayout = localStorage.getItem('poptoy.duolayout') === 'turns' ? 'turns' : 'split'; } catch (e) { /* ignore */ }
 updatePlayersUI();
+
+/* Manera de jugar de dos: pantalla partida o per torns. */
+$$('.layout-btn').forEach((b) => b.addEventListener('click', () => {
+  wakeAudio(); sfx.click();
+  state.duoLayout = b.dataset.layout === 'turns' ? 'turns' : 'split';
+  try { localStorage.setItem('poptoy.duolayout', state.duoLayout); } catch (e) { /* ignore */ }
+  updatePlayersUI();
+  buildMenu();
+  const m = $('#menu-mascot');
+  if (m) setMascot(m, 'happy', state.duoLayout === 'turns'
+    ? 'Per torns! Primer un jugador amb tota la pantalla, després l\'altre.'
+    : 'Pantalla partida! Cadascú a la seva meitat, alhora.');
+}));
+$('#btn-turn-go').addEventListener('click', () => {
+  sfx.click();
+  if (state.gameDef) beginTurn(state.gameDef, 1);
+});
 
 /* Sensibilitat */
 const settings = { sens: 1 };

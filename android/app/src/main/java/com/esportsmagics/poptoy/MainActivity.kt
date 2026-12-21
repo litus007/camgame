@@ -3,6 +3,7 @@ package com.esportsmagics.poptoy
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Bundle
@@ -51,7 +52,8 @@ class MainActivity : Activity() {
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            userAgentString = userAgentString + " PopToyTV/1.0"
+            // Nomes es marca com a TV si l'aparell es de veritat una TV.
+            if (isTvDevice()) userAgentString = userAgentString + " PopToyTV/1.0"
         }
 
         web.webChromeClient = object : WebChromeClient() {
@@ -81,6 +83,12 @@ class MainActivity : Activity() {
 
     private fun hasCamera(): Boolean =
         checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+    private fun isTvDevice(): Boolean {
+        val ui = resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK
+        return ui == Configuration.UI_MODE_TYPE_TELEVISION
+                || packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+    }
 
     private fun hideSystemUi() {
         @Suppress("DEPRECATION")

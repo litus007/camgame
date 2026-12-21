@@ -8,7 +8,7 @@ La teva imatge de la càmera surt a la pantalla (com un mirall) i els jocs detec
 
 | # | Joc | Com es juga |
 |---|-----|-------------|
-| 1 | 🧽 Neteja el vidre | Frega amb les mans per treure la brutícia del vidre. |
+| 1 | 🧽 Neteja el vidre | Frega amb les mans per netejar el vidre. Quan el deixes net, en surt un altre fins que s'acaba el temps. |
 | 2 | 🫧 Bombolles boges | Peta les bombolles amb el moviment. Les daurades valen més. |
 | 3 | ⚽ La pilota màgica | Mantén la pilota enlaire amb cops de mà. Tres vides. |
 | 4 | 🛡️ Defensa del Pop | Atrapa els intrusos marins abans que arribin a la perla. Tres vides. |

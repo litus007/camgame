@@ -24,7 +24,7 @@ export default {
       const W = api.W, H = api.H;
       const i = (Math.random() * 3) | 0;
       const r = clamp(Math.min(W / 3, H) * 0.085, 16, 44);
-      notes.push({ lane: i, x: laneX(i, W), y: -r * 2, r, vy: (H * 0.8 + r * 2) / 2.3, h: new Hold(0.08, 4), ph: rand(0, TAU) });
+      notes.push({ lane: i, x: laneX(i, W), y: -r * 2, r, vy: (H * 0.8 + r * 2) / 3.4, h: new Hold(0.08, 4), ph: rand(0, TAU) });
     }
 
     return {
@@ -32,7 +32,7 @@ export default {
         t += dt; flash = Math.max(0, flash - dt * 2.5); hitPulse = Math.max(0, hitPulse - dt * 3);
         const W = api.W, H = api.H, hitY = H * 0.8;
         beatT -= dt;
-        if (beatT <= 0) { beatT = rand(0.55, 0.85) * (Math.random() < 0.15 ? 1.5 : 1); spawn(); }
+        if (beatT <= 0) { beatT = rand(0.85, 1.2) * (Math.random() < 0.15 ? 1.5 : 1); spawn(); }
 
         for (let i = notes.length - 1; i >= 0; i--) {
           const n = notes[i];

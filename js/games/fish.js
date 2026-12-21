@@ -24,8 +24,8 @@ export default {
       fish = {
         x: rand(0.2, 0.8) * W, y: rand(0.25, 0.75) * H,
         r: (gold ? 0.075 : 0.05) * m, gold,
-        h: new Hold(gold ? 0.45 : 0.22, 0.8),
-        ang: rand(0, TAU), speed: (gold ? 0.15 : 0.23) * H,
+        h: new Hold(gold ? 0.55 : 0.28, 0.8),
+        ang: rand(0, TAU), speed: (gold ? 0.11 : 0.16) * H,
         tx: rand(0.15, 0.85) * W, ty: rand(0.2, 0.8) * H,
         ph: rand(0, TAU), flee: 0, age: 0
       };
@@ -38,7 +38,7 @@ export default {
         const f = fish, W = api.W, H = api.H;
         f.age += dt; f.ph += dt * 7;
         const s = api.motion.sample(f.x, f.y, f.r * 1.3);
-        if (s > 0.24) f.flee = 0.55;
+        if (s > 0.34) f.flee = 0.5;
         f.flee = Math.max(0, f.flee - dt);
         if (Math.hypot(f.tx - f.x, f.ty - f.y) < f.r * 1.6) {
           f.tx = rand(0.12, 0.88) * W; f.ty = rand(0.18, 0.82) * H;
@@ -46,8 +46,8 @@ export default {
         const c = api.motion.centroid();
         if (c && f.flee > 0) {
           const dx = f.x - c.x, dy = f.y - c.y, d = Math.hypot(dx, dy) || 1;
-          f.x += (dx / d) * f.speed * 1.6 * dt;
-          f.y += (dy / d) * f.speed * 1.6 * dt;
+          f.x += (dx / d) * f.speed * 1.1 * dt;
+          f.y += (dy / d) * f.speed * 1.1 * dt;
           f.ang = Math.atan2(dy, dx);
         } else {
           const dx = f.tx - f.x, dy = f.ty - f.y, d = Math.hypot(dx, dy) || 1;

@@ -31,10 +31,16 @@ const state = {
   toastT: null, coachT: [null, null], duo: null
 };
 
-/* Es tracta d'una TV o de l'app de Google TV? */
-const isTvDevice = () => /PopToyTV/.test(navigator.userAgent)
-  || /(Android TV|GoogleTV|Google TV|SmartTV|BRAVIA|AFT[A-Z])/i.test(navigator.userAgent)
-  || location.hostname === 'appassets.androidplatform.net';
+/* Es tracta d'una TV o de l'app de Google TV? Un mobil mai no ho es, encara que
+   l'app hi sigui instal·lada: el seu navegador sempre porta "Mobile" a l'agent. */
+const isMobileUA = () => /Mobile|iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent)
+  || (navigator.maxTouchPoints > 0 && innerWidth < 900);
+const isTvDevice = () => {
+  if (isMobileUA()) return false;
+  return /PopToyTV/.test(navigator.userAgent)
+    || /(Android TV|GoogleTV|Google TV|SmartTV|BRAVIA|AFT[A-Z])/i.test(navigator.userAgent)
+    || location.hostname === 'appassets.androidplatform.net';
+};
 
 /* ---------- Utilitats UI ---------- */
 function showToast(msg, ms = 3200) {
@@ -358,6 +364,34 @@ function onTvStatus(status) {
   }
 }
 
+/* ---------- Camera a la cantonada (jocs que tapen la imatge) ---------- */
+// Aquests jocs pinten un fons opac: sense aquesta vista petita es juga a cegues.
+const CAM_SELF_GAMES = new Set(['scrub', 'fish', 'rhythm', 'sequence', 'soccer', 'statue', 'tug', 'duel-rope', 'duel-ball']);
+function drawSelfView(x, y, w, h) {
+  if (!video.srcObject || video.readyState < 2 || !video.videoWidth) return;
+  const r = Math.min(w, h) * 0.14;
+  ctx.save();
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+  ctx.clip();
+  const va = video.videoWidth / video.videoHeight;
+  let dw, dh;
+  if (w / h > va) { dw = w; dh = w / va; } else { dh = h; dw = h * va; }
+  const dx = (w - dw) / 2, dy = (h - dh) / 2;
+  ctx.globalAlpha = 0.92;
+  ctx.translate(x + w, y);
+  ctx.scale(-1, 1);
+  ctx.drawImage(video, dx, dy, dw, dh);
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,210,31,0.85)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+  ctx.stroke();
+  ctx.restore();
+}
+
 /* ---------- Mida del canvas ---------- */
 function resize() {
   const w = innerWidth, h = innerHeight;
@@ -471,15 +505,21 @@ function frame(ts) {
   const n = state.games.length;
   const two = n === 2;
   const halfW = view.w / 2;
+  const selfW = two ? Math.min(halfW * 0.2, 132) : Math.min(view.w * 0.16, 150);
+  const selfH = selfW * 0.62;
   for (let i = 0; i < n; i++) {
     const offX = two ? i * halfW : 0;
+    const gw = two ? halfW : view.w;
     ctx.save();
     if (two) {
       ctx.beginPath(); ctx.rect(offX, 0, halfW, view.h); ctx.clip();
       ctx.translate(offX, 0);
     }
-    try { state.games[i].draw(ctx, two ? halfW : view.w, view.h); } catch (e) { /* ignore */ }
+    try { state.games[i].draw(ctx, gw, view.h); } catch (e) { /* ignore */ }
     pParticles[i].draw(ctx);
+    if (CAM_SELF_GAMES.has(state.gameDef && state.gameDef.id)) {
+      drawSelfView(gw / 2 - selfW / 2, view.h - selfH - 12, selfW, selfH);
+    }
     ctx.restore();
   }
   if (two) {
@@ -1399,7 +1439,18 @@ $('#btn-tv-exit').addEventListener('click', () => { $('#tv-overlay').hidden = tr
 $('#btn-quit').addEventListener('click', quitGame);
 $('#btn-again').addEventListener('click', () => { if (state.gameDef) openBrief(state.gameDef); });
 $('#btn-brief-back').addEventListener('click', closeBrief);
-$('#btn-brief-start').addEventListener('click', () => { if (state.gameDef) startGame(state.gameDef); });
+// Al mobil, el joc demana la pantalla completa (amaga les barres del navegador).
+function goFullscreen() {
+  try {
+    if (document.fullscreenElement || !navigator.maxTouchPoints) return;
+    if (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) return;
+    if (document.documentElement.requestFullscreen) {
+      const p = document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      if (p && p.catch) p.catch(() => {});
+    }
+  } catch (e) { /* ignore */ }
+}
+$('#btn-brief-start').addEventListener('click', () => { goFullscreen(); if (state.gameDef) startGame(state.gameDef); });
 $('#btn-photo').addEventListener('click', takePhoto);
 $('#btn-menu').addEventListener('click', backToMenu);
 

@@ -121,6 +121,11 @@ export class TvLink {
       for (const c of pend) { try { await pc.addIceCandidate(c); } catch (e) { /* ignore */ } }
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
+      // Cua de reproduccio minima: el video surt a la TV el mes aviat possible.
+      for (const r of pc.getReceivers()) {
+        try { r.jitterBufferTarget = 0; } catch (e) { /* ignore */ }
+        try { r.playoutDelayHint = 0; } catch (e) { /* ignore */ }
+      }
       if (this.pc !== pc) return;
       if (this.sig) this.sig.send(from, { type: 'answer', sdp: pc.localDescription.sdp });
     } catch (err) {

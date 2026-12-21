@@ -1,5 +1,11 @@
 /* Minijoc 11: Estira la corda. Mou-te per arrossegar la perla cap al teu costat. */
 import { TAU, clamp, pick } from '../util.js';
+import { loadArt } from '../art.js';
+
+let pearlArt = null, knotArt = null, popPullArt = null;
+loadArt('art/pearl.webp').then((im) => { pearlArt = im; });
+loadArt('art/rope-knot.webp').then((im) => { knotArt = im; });
+loadArt('art/pop-cheer.webp').then((im) => { popPullArt = im; });
 
 export default {
   id: 'tug',
@@ -82,12 +88,25 @@ export default {
         gl.addColorStop(1, 'rgba(255,200,60,0)');
         ctx.fillStyle = gl;
         ctx.beginPath(); ctx.arc(px, py, pr * 1.6, 0, TAU); ctx.fill();
-        const pg = ctx.createRadialGradient(px - pr * 0.35, py - pr * 0.35, pr * 0.1, px, py, pr);
-        pg.addColorStop(0, '#fffdf0'); pg.addColorStop(0.5, '#ffe45c'); pg.addColorStop(1, '#e08a00');
-        ctx.fillStyle = pg;
-        ctx.beginPath(); ctx.arc(px, py, pr, 0, TAU); ctx.fill();
-        ctx.strokeStyle = '#8a5a00'; ctx.lineWidth = 3; ctx.stroke();
+        if (pearlArt) {
+          ctx.drawImage(pearlArt, px - pr * 1.7, py - pr * 1.7, pr * 3.4, pr * 3.4);
+        } else {
+          const pg = ctx.createRadialGradient(px - pr * 0.35, py - pr * 0.35, pr * 0.1, px, py, pr);
+          pg.addColorStop(0, '#fffdf0'); pg.addColorStop(0.5, '#ffe45c'); pg.addColorStop(1, '#e08a00');
+          ctx.fillStyle = pg;
+          ctx.beginPath(); ctx.arc(px, py, pr, 0, TAU); ctx.fill();
+          ctx.strokeStyle = '#8a5a00'; ctx.lineWidth = 3; ctx.stroke();
+        }
         ctx.restore();
+        // nus de corda a la punta del jugador
+        if (knotArt) {
+          const kr = Math.min(W, H) * 0.075;
+          ctx.save();
+          ctx.translate(x0, ropeY - H * 0.06);
+          ctx.rotate(Math.sin(t * 1.2) * 0.05);
+          ctx.drawImage(knotArt, -kr, -kr, kr * 2, kr * 2);
+          ctx.restore();
+        }
 
         // costat del jugador
         ctx.save();
@@ -97,7 +116,7 @@ export default {
         ctx.fillStyle = '#9be8ff'; ctx.fillText('EN POP', W * 0.82, H * 0.24);
         ctx.restore();
         // en Pop estirant
-        drawPopPull(ctx, W * 0.86, H * 0.55, Math.min(W, H) * 0.11);
+        drawPopPull(ctx, W * 0.86, H * 0.55, Math.min(W, H) * 0.11, t);
         // mans del jugador
         drawHandsPull(ctx, W * 0.13, H * 0.55, Math.min(W, H) * 0.09, t);
 
@@ -122,9 +141,16 @@ export default {
   }
 };
 
-function drawPopPull(ctx, x, y, r) {
+function drawPopPull(ctx, x, y, r, t) {
   ctx.save();
   ctx.translate(x, y);
+  if (popPullArt) {
+    ctx.rotate(Math.sin((t || 0) * 1.3) * 0.06);
+    ctx.drawImage(popPullArt, -r * 1.55, -r * 1.55, r * 3.1, r * 3.1);
+    ctx.restore();
+    return;
+  }
+  // Recanvi dibuixat en codi.
   // braços
   ctx.strokeStyle = '#e8a800'; ctx.lineWidth = r * 0.3; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-r * 0.5, -r * 0.1); ctx.lineTo(-r * 1.15, -r * 0.25); ctx.stroke();

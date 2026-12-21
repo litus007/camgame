@@ -2,6 +2,7 @@
    bucle de joc, resultats, foto i musica. */
 import { sfx, music } from './audio.js';
 import { octopusSVG } from './octopus.js';
+import { popArt } from './art.js';
 import { Motion } from './motion.js';
 import { Particles, clamp, rand, pick } from './util.js';
 import { GAMES } from './games/index.js';
@@ -41,6 +42,7 @@ function showToast(msg, ms = 3200) {
 function setMascot(el, mood, text) {
   if (!el) return;
   el.dataset.mood = mood;
+  setMascotArt(el, mood);
   const b = el.querySelector('.bubble');
   if (b && text != null) {
     b.textContent = text;
@@ -51,7 +53,7 @@ function coachSay(index, text, mood = 'happy', ms = 2400) {
   const el = index === 1 ? $('#coach2') : $('#coach');
   setMascot(el, mood, text);
   clearTimeout(state.coachT[index]);
-  if (ms > 0) state.coachT[index] = setTimeout(() => { if (el && el.dataset.mood !== 'happy') el.dataset.mood = 'happy'; }, ms);
+  if (ms > 0) state.coachT[index] = setTimeout(() => { if (el && el.dataset.mood !== 'happy') setMascot(el, 'happy'); }, ms);
 }
 function showScreen(name) {
   state.screen = name;
@@ -63,7 +65,22 @@ function showScreen(name) {
 function bestOf(id) { return Number(localStorage.getItem('poptoy.best.' + id) || 0); }
 const escHTML = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function avatarHTML(photo) {
-  return photo ? `<img src="${photo}" alt="">` : octopusSVG();
+  return photo ? `<img src="${photo}" alt="">` : `<img class="pop-art" src="${popArt('avatar')}" alt="">`;
+}
+function mascotHTML(mood) {
+  return `<img class="pop-art" src="${popArt(mood)}" alt="" draggable="false">`;
+}
+function setMascotArt(el, mood) {
+  const box = el && el.querySelector('.mascot-art');
+  if (!box) return;
+  const src = popArt(mood);
+  let img = box.querySelector('img');
+  if (!img) {
+    box.innerHTML = mascotHTML(mood);
+    img = box.querySelector('img');
+    // Recanvi: si falta el dibuix, es torna a l'en Pop dibuixat en SVG.
+    img.addEventListener('error', () => { box.innerHTML = octopusSVG(); }, { once: true });
+  } else if (img.getAttribute('src') !== src) img.setAttribute('src', src);
 }
 function setBest(id, v) { try { localStorage.setItem('poptoy.best.' + id, String(v)); } catch (e) { /* ignore */ } }
 
@@ -74,7 +91,7 @@ function wakeAudio() {
 }
 
 /* ---------- Mascotes i decoracio ---------- */
-$$('.mascot-art').forEach((el) => { el.innerHTML = octopusSVG(); });
+$$('.mascot-art').forEach((el) => { setMascotArt(el.closest('.mascot'), (el.closest('.mascot') && el.closest('.mascot').dataset.mood) || 'happy'); });
 (function deco() {
   const box = $('#bg-bubbles');
   for (let i = 0; i < 16; i++) {
@@ -244,6 +261,9 @@ async function setupTvLink(room) {
 function onTvStream(stream) {
   if (stream) {
     video.srcObject = stream;
+    // Menys cua de reproduccio al reproductor de la TV.
+    try { video.playoutDelayHint = 0; } catch (e) { /* ignore */ }
+    try { video.latencyHint = 0; } catch (e) { /* ignore */ }
     video.play().catch(() => {});
     motion.reset();
     syncPreview();
@@ -568,7 +588,7 @@ function finishGame() {
     bestEl.textContent = (isBest && score > 0)
       ? `🎉 Nou rècord! Abans eren ${prevBest} punts.`
       : `🏆 Rècord: ${Math.max(prevBest, score)} punts`;
-    const mood = stars >= 1 ? 'cheer' : 'happy';
+    const mood = stars >= 1 ? 'cheer' : 'sad';
     const line = stars === 3 ? 'Uau! Ets una màquina! Tres estrelles!'
       : stars === 2 ? pick(['Molt bé! Quasi ho tens perfecte!', 'Quin ritme! M\'encanta!'])
       : stars === 1 ? pick(['Bona feina! Segueix així!', 'Ho has fet genial!'])
@@ -837,8 +857,8 @@ function showDuoProfiles() {
 /* ---------- Mà virtual: prémer botons amb la càmera ---------- */
 const AIR_SCREENS = ['menu', 'brief', 'results', 'profile', 'ranking', 'tv'];
 const AIR_NEED = 0.9;
-const air = { on: true, t: 0, cool: 0, target: null, lock: null, screen: '', last: 0 };
-try { air.on = localStorage.getItem('poptoy.air') !== '0'; } catch (e) { /* ignore */ }
+const air = { on: false, t: 0, cool: 0, target: null, lock: null, screen: '', last: 0 };
+try { air.on = localStorage.getItem('poptoy.air') === '1'; } catch (e) { /* ignore */ }
 const hasVision = () => (state.mode === 'tv' ? state.tvStatus === 'live' : !!video.srcObject);
 
 function updateAirBtn() {

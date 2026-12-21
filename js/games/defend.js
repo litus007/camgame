@@ -1,5 +1,12 @@
 /* Minijoc 4: Defensa del Pop. Atrapa els intrusos abans que arribin a la perla. */
 import { TAU, clamp, lerp, rand, pick, Hold, drawHoldRing } from '../util.js';
+import { loadArt } from '../art.js';
+
+let crabArt = null, grumpArt = null, jellyArt = null, pearlArt = null;
+loadArt('art/enemy-crab.webp').then((im) => { crabArt = im; });
+loadArt('art/enemy-grump.webp').then((im) => { grumpArt = im; });
+loadArt('art/enemy-jelly.webp').then((im) => { jellyArt = im; });
+loadArt('art/pearl.webp').then((im) => { pearlArt = im; });
 
 const KINDS = [
   { type: 'grump', color: '#6e5bff', dark: '#3d2fb0', r: 0.052 },
@@ -110,10 +117,15 @@ export default {
           ctx.fillStyle = 'rgba(255,60,60,' + (flash * 0.55) + ')';
           ctx.beginPath(); ctx.arc(c.x, c.y, R * 1.55, 0, TAU); ctx.fill();
         }
-        const pg = ctx.createRadialGradient(c.x - pr * 0.3, c.y - pr * 0.3, pr * 0.1, c.x, c.y, pr);
-        pg.addColorStop(0, '#fffdf0'); pg.addColorStop(0.55, '#ffe45c'); pg.addColorStop(1, '#ffb300');
-        ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(c.x, c.y, pr, 0, TAU); ctx.fill();
-        ctx.lineWidth = 4; ctx.strokeStyle = '#8a5a00'; ctx.stroke();
+        if (pearlArt) {
+          const ps = R * 2.6;
+          ctx.drawImage(pearlArt, c.x - ps / 2, c.y - ps / 2, ps, ps);
+        } else {
+          const pg = ctx.createRadialGradient(c.x - pr * 0.3, c.y - pr * 0.3, pr * 0.1, c.x, c.y, pr);
+          pg.addColorStop(0, '#fffdf0'); pg.addColorStop(0.55, '#ffe45c'); pg.addColorStop(1, '#ffb300');
+          ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(c.x, c.y, pr, 0, TAU); ctx.fill();
+          ctx.lineWidth = 4; ctx.strokeStyle = '#8a5a00'; ctx.stroke();
+        }
         ctx.restore();
 
         for (const e of enemies) {
@@ -130,6 +142,14 @@ function drawEnemy(ctx, e) {
   ctx.save();
   ctx.translate(e.x, e.y);
   ctx.rotate(e.rot);
+  const art = k.type === 'crab' ? crabArt : k.type === 'grump' ? grumpArt : jellyArt;
+  if (art) {
+    // Dibuix de l'intrús (art/enemy-*.webp), amb una mica de marge transparent.
+    const s = k.type === 'crab' ? 2.56 : 2.4;
+    ctx.drawImage(art, -r * s / 2, -r * s / 2, r * s, r * s);
+    ctx.restore();
+    return;
+  }
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   const ink = '#0b2b4a';
   if (k.type === 'grump') {

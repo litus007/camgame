@@ -33,8 +33,12 @@ async function startCamera() {
   if (stream) stream.getTracks().forEach((t) => t.stop());
   stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
-    video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }
+    video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } }
   });
+  // Prioritat al moviment i als fotogrames: menys retras a la TV.
+  for (const t of stream.getVideoTracks()) {
+    try { if ('contentHint' in t) t.contentHint = 'motion'; } catch (e) { /* ignore */ }
+  }
   pv.srcObject = stream;
   pv.classList.toggle('mirror', facing === 'user');
   await pv.play().catch(() => {});
@@ -109,6 +113,19 @@ async function offer() {
   try {
     const o = await conn.createOffer();
     await conn.setLocalDescription(o);
+    // Limit de bits i prioritat als fotogrames (menys cua i menys retras).
+    for (const snd of conn.getSenders()) {
+      if (!snd.track || snd.track.kind !== 'video') continue;
+      try {
+        const p = snd.getParameters();
+        if (p.encodings && p.encodings.length) {
+          p.encodings[0].maxBitrate = 1500000;
+          p.encodings[0].maxFramerate = 30;
+        }
+        p.degradationPreference = 'maintain-framerate';
+        await snd.setParameters(p);
+      } catch (e) { /* ignore */ }
+    }
     if (sig) sig.send('tv', { type: 'offer', sdp: conn.localDescription.sdp });
   } catch (e) {
     console.warn(e);

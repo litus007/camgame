@@ -1,5 +1,9 @@
 /* Minijoc 3: La pilota màgica. Mantén la pilota enlaire amb cops de mà. */
 import { TAU, clamp, pick, Hold, drawHoldRing } from '../util.js';
+import { loadArt } from '../art.js';
+
+let ballArt = null;
+loadArt('art/ball.webp').then((im) => { ballArt = im; });
 
 export default {
   id: 'ball',
@@ -97,32 +101,34 @@ export default {
         ctx.fillStyle = 'rgba(0,0,0,0.18)';
         ctx.beginPath(); ctx.ellipse(0, r * 1.05, r * 0.8, r * 0.2, 0, 0, TAU); ctx.fill();
         ctx.rotate(b.rot);
-        // eslora de colors
-        ctx.save();
-        ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.clip();
-        for (let i = 0; i < 6; i++) {
-          ctx.beginPath(); ctx.moveTo(0, 0);
-          ctx.arc(0, 0, r, i * TAU / 6, (i + 1) * TAU / 6);
-          ctx.closePath();
-          ctx.fillStyle = COLORS[i]; ctx.fill();
+        if (ballArt) {
+          ctx.drawImage(ballArt, -r * 1.04, -r * 1.04, r * 2.08, r * 2.08);
+        } else {
+          // Recanvi dibuixat en codi.
+          ctx.save();
+          ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.clip();
+          for (let i = 0; i < 6; i++) {
+            ctx.beginPath(); ctx.moveTo(0, 0);
+            ctx.arc(0, 0, r, i * TAU / 6, (i + 1) * TAU / 6);
+            ctx.closePath();
+            ctx.fillStyle = COLORS[i]; ctx.fill();
+          }
+          const g = ctx.createRadialGradient(-r * 0.4, -r * 0.4, r * 0.1, 0, 0, r * 1.05);
+          g.addColorStop(0, 'rgba(255,255,255,0.55)'); g.addColorStop(0.5, 'rgba(255,255,255,0.05)'); g.addColorStop(1, 'rgba(0,20,50,0.3)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.3, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#ffb300';
+          star(ctx, 0, 0, r * 0.2);
+          ctx.lineWidth = Math.max(3, r * 0.09);
+          ctx.strokeStyle = '#0b2b4a';
+          ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+          ctx.lineWidth = Math.max(2, r * 0.09);
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.72, Math.PI * 1.1, Math.PI * 1.42); ctx.stroke();
         }
-        const g = ctx.createRadialGradient(-r * 0.4, -r * 0.4, r * 0.1, 0, 0, r * 1.05);
-        g.addColorStop(0, 'rgba(255,255,255,0.55)'); g.addColorStop(0.5, 'rgba(255,255,255,0.05)'); g.addColorStop(1, 'rgba(0,20,50,0.3)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
-        ctx.restore();
-        // centre blanc + estrella
-        ctx.fillStyle = '#fff';
-        ctx.beginPath(); ctx.arc(0, 0, r * 0.3, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#ffb300';
-        star(ctx, 0, 0, r * 0.2);
-        ctx.lineWidth = Math.max(3, r * 0.09);
-        ctx.strokeStyle = '#0b2b4a';
-        ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
-        // arc de brillantor
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-        ctx.lineWidth = Math.max(2, r * 0.09);
-        ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.arc(0, 0, r * 0.72, Math.PI * 1.1, Math.PI * 1.42); ctx.stroke();
         ctx.restore();
 
         // anell de contacte (mentre s'aguanta el toc)

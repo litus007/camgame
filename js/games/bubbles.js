@@ -1,5 +1,9 @@
 /* Minijoc 2: Bombolles bojes. Pessigues bombolles amb el moviment. */
 import { TAU, clamp, lerp, rand, pick, Hold, drawHoldRing } from '../util.js';
+import { loadArt } from '../art.js';
+
+let bubbleArt = null;
+loadArt('art/bubble.webp').then((im) => { bubbleArt = im; });
 
 export default {
   id: 'bubbles',
@@ -70,27 +74,41 @@ export default {
           ctx.save();
           ctx.translate(b.x, b.y);
           ctx.scale(sc, sc);
-          const g = ctx.createRadialGradient(-b.r * 0.35, -b.r * 0.35, b.r * 0.1, 0, 0, b.r);
-          if (b.gold) {
-            g.addColorStop(0, 'rgba(255,252,220,0.95)');
-            g.addColorStop(0.6, 'rgba(255,205,50,0.55)');
-            g.addColorStop(1, 'rgba(255,150,0,0.65)');
+          if (bubbleArt) {
+            ctx.drawImage(bubbleArt, -b.r * 1.06, -b.r * 1.06, b.r * 2.12, b.r * 2.12);
+            if (b.gold) {
+              // Bombolla daurada: tenyit càlid a sobre del dibuix.
+              ctx.save();
+              ctx.beginPath(); ctx.arc(0, 0, b.r * 0.95, 0, TAU); ctx.clip();
+              ctx.globalCompositeOperation = 'lighter';
+              ctx.fillStyle = 'rgba(255,190,30,0.55)';
+              ctx.fillRect(-b.r, -b.r, b.r * 2, b.r * 2);
+              ctx.restore();
+              drawStar(ctx, 0, 0, b.r * 0.42, '#fff6c9', '#e89400');
+            }
           } else {
-            g.addColorStop(0, 'rgba(255,255,255,0.22)');
-            g.addColorStop(0.7, 'rgba(150,225,255,0.12)');
-            g.addColorStop(1, 'rgba(120,210,255,0.32)');
+            // Recanvi dibuixat en codi.
+            const g = ctx.createRadialGradient(-b.r * 0.35, -b.r * 0.35, b.r * 0.1, 0, 0, b.r);
+            if (b.gold) {
+              g.addColorStop(0, 'rgba(255,252,220,0.95)');
+              g.addColorStop(0.6, 'rgba(255,205,50,0.55)');
+              g.addColorStop(1, 'rgba(255,150,0,0.65)');
+            } else {
+              g.addColorStop(0, 'rgba(255,255,255,0.22)');
+              g.addColorStop(0.7, 'rgba(150,225,255,0.12)');
+              g.addColorStop(1, 'rgba(120,210,255,0.32)');
+            }
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(0, 0, b.r, 0, TAU); ctx.fill();
+            ctx.lineWidth = Math.max(2, b.r * 0.08);
+            ctx.strokeStyle = b.gold ? 'rgba(255,240,170,0.95)' : 'rgba(255,255,255,0.8)';
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+            ctx.lineWidth = Math.max(2, b.r * 0.1);
+            ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(0, 0, b.r * 0.68, Math.PI * 1.08, Math.PI * 1.42); ctx.stroke();
+            if (b.gold) drawStar(ctx, 0, 0, b.r * 0.5, '#fff6c9', '#e89400');
           }
-          ctx.fillStyle = g;
-          ctx.beginPath(); ctx.arc(0, 0, b.r, 0, TAU); ctx.fill();
-          ctx.lineWidth = Math.max(2, b.r * 0.08);
-          ctx.strokeStyle = b.gold ? 'rgba(255,240,170,0.95)' : 'rgba(255,255,255,0.8)';
-          ctx.stroke();
-          // brillantor
-          ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-          ctx.lineWidth = Math.max(2, b.r * 0.1);
-          ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.arc(0, 0, b.r * 0.68, Math.PI * 1.08, Math.PI * 1.42); ctx.stroke();
-          if (b.gold) drawStar(ctx, 0, 0, b.r * 0.5, '#fff6c9', '#e89400');
           drawHoldRing(ctx, 0, 0, b.r * 1.12, b.h.progress, b.gold ? '#fff3b0' : '#ffffff');
           ctx.restore();
         }

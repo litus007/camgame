@@ -1,5 +1,9 @@
 /* Minijoc 9: El ritme del Pop. Toca les notes quan arriben a la línia. */
 import { TAU, clamp, rand, Hold, drawHoldRing } from '../util.js';
+import { loadArt } from '../art.js';
+
+let noteArt = null;
+loadArt('art/note.webp').then((im) => { noteArt = im; });
 
 export default {
   id: 'rhythm',
@@ -94,16 +98,20 @@ export default {
           const r = n.r;
           ctx.save();
           ctx.translate(n.x, n.y);
-          const grd = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.15, 0, 0, r);
-          grd.addColorStop(0, '#ffe6f4'); grd.addColorStop(0.45, '#ff6bc0'); grd.addColorStop(1, '#a81f6f');
-          ctx.fillStyle = grd;
-          ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
-          ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, r * 0.1); ctx.stroke();
-          // corbatí
-          ctx.fillStyle = 'rgba(60,0,40,0.75)';
-          ctx.beginPath(); ctx.ellipse(0, 0, r * 0.28, r * 0.18, -0.4, 0, TAU); ctx.fill();
-          ctx.strokeStyle = 'rgba(60,0,40,0.75)'; ctx.lineWidth = Math.max(2, r * 0.09);
-          ctx.beginPath(); ctx.moveTo(r * 0.18, -r * 0.06); ctx.lineTo(r * 0.18, -r * 0.6); ctx.stroke();
+          if (noteArt) {
+            ctx.drawImage(noteArt, -r * 1.25, -r * 1.25, r * 2.5, r * 2.5);
+          } else {
+            // Recanvi dibuixat en codi.
+            const grd = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.15, 0, 0, r);
+            grd.addColorStop(0, '#ffe6f4'); grd.addColorStop(0.45, '#ff6bc0'); grd.addColorStop(1, '#a81f6f');
+            ctx.fillStyle = grd;
+            ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, r * 0.1); ctx.stroke();
+            ctx.fillStyle = 'rgba(60,0,40,0.75)';
+            ctx.beginPath(); ctx.ellipse(0, 0, r * 0.28, r * 0.18, -0.4, 0, TAU); ctx.fill();
+            ctx.strokeStyle = 'rgba(60,0,40,0.75)'; ctx.lineWidth = Math.max(2, r * 0.09);
+            ctx.beginPath(); ctx.moveTo(r * 0.18, -r * 0.06); ctx.lineTo(r * 0.18, -r * 0.6); ctx.stroke();
+          }
           drawHoldRing(ctx, 0, 0, r * 1.2, n.h.progress, '#ffffff');
           ctx.restore();
         }

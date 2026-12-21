@@ -171,6 +171,7 @@ class LocalServer(private val context: Context) {
         "svg" -> "image/svg+xml"
         "png" -> "image/png"
         "jpg", "jpeg" -> "image/jpeg"
+        "webp" -> "image/webp"
         else -> "application/octet-stream"
     }
 

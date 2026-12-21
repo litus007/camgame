@@ -1,5 +1,9 @@
 /* Minijoc 7: Futbol amb el cap. Xuta les pilotes cap a la porteria. */
 import { TAU, clamp, rand, pick, Hold, drawHoldRing } from '../util.js';
+import { loadArt } from '../art.js';
+
+let soccerArt = null;
+loadArt('art/soccer-ball.webp').then((im) => { soccerArt = im; });
 
 export default {
   id: 'soccer',
@@ -130,28 +134,32 @@ function drawBall(ctx, b) {
   ctx.fillStyle = 'rgba(0,0,0,0.18)';
   ctx.beginPath(); ctx.arc(r * 0.12, r * 0.16, r, 0, TAU); ctx.fill();
   ctx.rotate(b.spin);
-  const g = ctx.createRadialGradient(-r * 0.4, -r * 0.4, r * 0.15, 0, 0, r);
-  g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d7e0e6');
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
-  // pentàgons
-  ctx.fillStyle = '#123055';
-  for (let i = 0; i < 5; i++) {
-    const a = i * TAU / 5 - Math.PI / 2;
-    ctx.save();
-    ctx.translate(Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62);
-    ctx.rotate(a);
-    ctx.beginPath();
-    for (let k = 0; k < 5; k++) {
-      const aa = k * TAU / 5;
-      ctx.lineTo(Math.cos(aa) * r * 0.19, Math.sin(aa) * r * 0.19);
+  if (soccerArt) {
+    ctx.drawImage(soccerArt, -r * 1.08, -r * 1.08, r * 2.16, r * 2.16);
+  } else {
+    // Recanvi dibuixat en codi.
+    const g = ctx.createRadialGradient(-r * 0.4, -r * 0.4, r * 0.15, 0, 0, r);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d7e0e6');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#123055';
+    for (let i = 0; i < 5; i++) {
+      const a = i * TAU / 5 - Math.PI / 2;
+      ctx.save();
+      ctx.translate(Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62);
+      ctx.rotate(a);
+      ctx.beginPath();
+      for (let k = 0; k < 5; k++) {
+        const aa = k * TAU / 5;
+        ctx.lineTo(Math.cos(aa) * r * 0.19, Math.sin(aa) * r * 0.19);
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
     }
-    ctx.closePath(); ctx.fill();
-    ctx.restore();
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#0b2b4a'; ctx.lineWidth = Math.max(2, r * 0.06);
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
   }
-  ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, TAU); ctx.fill();
-  ctx.strokeStyle = '#0b2b4a'; ctx.lineWidth = Math.max(2, r * 0.06);
-  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
   ctx.restore();
   if (b.kicked > 0.05) {
     ctx.save();

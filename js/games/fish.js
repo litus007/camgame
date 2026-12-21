@@ -1,5 +1,10 @@
 /* Minijoc 8: Atrapa el peix daurat. Mantén la mà a sobre del peix per atrapar-lo. */
 import { TAU, clamp, rand, pick, Hold, drawHoldRing } from '../util.js';
+import { loadArt } from '../art.js';
+
+let fishGoldArt = null, fishSilverArt = null;
+loadArt('art/fish-gold.webp').then((im) => { fishGoldArt = im; });
+loadArt('art/fish-silver.webp').then((im) => { fishSilverArt = im; });
 
 export default {
   id: 'fish',
@@ -105,6 +110,16 @@ function drawFish(ctx, f, t) {
   let a = f.ang;
   if (Math.cos(a) < 0) a = Math.PI - a; // sempre panxa avall
   ctx.rotate(a);
+  const art = f.gold ? fishGoldArt : fishSilverArt;
+  if (art) {
+    // El dibuix mira cap a l'esquerra: es gira per mirar cap on es mou.
+    ctx.rotate(Math.sin(f.ph) * 0.05);
+    ctx.scale(-1, 1);
+    ctx.drawImage(art, -r * 1.18, -r * 1.18, r * 2.36, r * 2.36);
+    ctx.restore();
+    drawHoldRing(ctx, f.x, f.y, r * 1.3, f.h.progress, f.gold ? '#fff3b0' : '#ffffff');
+    return;
+  }
   const wag = Math.sin(f.ph) * 0.4;
   // cua
   ctx.save();

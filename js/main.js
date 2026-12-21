@@ -5,7 +5,7 @@ import { octopusSVG } from './octopus.js';
 import { popArt } from './art.js';
 import { Motion } from './motion.js';
 import { Particles, clamp, rand, pick } from './util.js';
-import { GAMES } from './games/index.js';
+import { GAMES, PHASES } from './games/index.js';
 import { TvLink, genCode } from './net.js';
 import { gameDemoSVG, positionGuideSVG } from './illustrations.js';
 import { profiles } from './profile.js';
@@ -22,14 +22,19 @@ const view = { w: 1, h: 1, dpr: 1 };
 
 const state = {
   mode: 'solo', players: 1, screen: 'menu',
-  room: null, tv: null, tvStatus: 'idle', tvInfo: null,
+  room: null, tv: null, tvStatus: 'idle', tvInfo: null, tvAltT: null,
   stream: null,
   gameDef: null, games: [], phase: 'idle', timer: 0, elapsed: 0,
   scores: [0, 0], livesArr: [Infinity, Infinity], maxLivesArr: [0, 0],
   over: [false, false], objectives: ['', ''],
   last: 0, cdT: 0, cdLast: 99,
-  toastT: null, coachT: [null, null]
+  toastT: null, coachT: [null, null], duo: null
 };
+
+/* Es tracta d'una TV o de l'app de Google TV? */
+const isTvDevice = () => /PopToyTV/.test(navigator.userAgent)
+  || /(Android TV|GoogleTV|Google TV|SmartTV|BRAVIA|AFT[A-Z])/i.test(navigator.userAgent)
+  || location.hostname === 'appassets.androidplatform.net';
 
 /* ---------- Utilitats UI ---------- */
 function showToast(msg, ms = 3200) {
@@ -106,21 +111,46 @@ $$('.mascot-art').forEach((el) => { setMascotArt(el.closest('.mascot'), (el.clos
 })();
 
 /* ---------- Menu ---------- */
+let menuOrder = [];
 function buildMenu() {
   const grid = $('#menu-games');
   grid.innerHTML = '';
-  GAMES.forEach((g, i) => {
+  menuOrder = [];
+  const byId = new Map(GAMES.map((g) => [g.id, g]));
+  const used = new Set();
+  const addCard = (g) => {
+    const i = menuOrder.length;
+    menuOrder.push(g);
     const best = bestOf(g.id);
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'game-card';
+    btn.className = 'game-card' + (g.duoOnly ? ' duo-card' : '');
     btn.style.setProperty('--accent', g.color);
     btn.style.setProperty('--i', String(i));
+    const meta = g.duoOnly
+      ? `<span>⏱ ${g.duration} s</span><span class="card-duo">👥 2J</span>`
+      : `<span>⏱ ${g.duration} s</span><span class="card-best">${best ? '🏆 ' + best : '🆕 Sense rècord'}</span>`;
     btn.innerHTML = `<div class="card-icon">${g.emoji}</div><h3>${g.title}</h3><p>${g.tagline}</p>` +
-      `<div class="card-meta"><span>⏱ ${g.duration} s</span><span class="card-best">${best ? '🏆 ' + best : '🆕 Sense rècord'}</span></div>` + (i < 9 ? `<kbd>${i + 1}</kbd>` : '');
+      `<div class="card-meta">${meta}</div>` + (i < 9 ? `<kbd>${i + 1}</kbd>` : '');
     btn.addEventListener('click', () => { wakeAudio(); openBrief(g); });
     grid.appendChild(btn);
-  });
+  };
+  // El menu es presenta en fases, de mes facil a mes dificil.
+  for (const ph of PHASES) {
+    if (ph.duoOnly && state.players !== 2) continue;
+    const ids = ph.ids.filter((id) => byId.has(id) && !used.has(id));
+    if (!ids.length) continue;
+    const title = document.createElement('h3');
+    title.className = 'fase-title';
+    title.textContent = ph.title;
+    grid.appendChild(title);
+    for (const id of ids) { used.add(id); addCard(byId.get(id)); }
+  }
+  for (const g of GAMES) {
+    if (used.has(g.id)) continue;
+    if (g.duoOnly && state.players !== 2) continue;
+    addCard(g);
+  }
 }
 
 function updateModeUI() {
@@ -147,9 +177,15 @@ function updatePlayersUI() {
 
 /* ---------- Puntuacions i vides ---------- */
 function updateScores() {
-  $('#hud-score').textContent = String(Math.floor(state.scores[0]));
-  const s2 = $('#hud-score2');
-  if (s2) s2.textContent = String(Math.floor(state.scores[1]));
+  // Nomes toca el DOM si el numero ha canviat (els jocs poden sumar cada frame).
+  const el1 = $('#hud-score');
+  const v1 = String(Math.floor(state.scores[0]));
+  if (el1 && el1.textContent !== v1) el1.textContent = v1;
+  const el2 = $('#hud-score2');
+  if (el2) {
+    const v2 = String(Math.floor(state.scores[1]));
+    if (el2.textContent !== v2) el2.textContent = v2;
+  }
 }
 function renderLives(i) {
   const el = $(i === 1 ? '#hud-lives2' : '#hud-lives');
@@ -226,6 +262,8 @@ function closeTv() {
   if (state.tv) { state.tv.close(); state.tv = null; }
   state.tvStatus = 'idle';
   state.room = null;
+  clearTimeout(state.tvAltT);
+  showTvAlt(false);
   video.srcObject = null;
   motion.reset();
   $('#tv-overlay').hidden = true;
@@ -257,6 +295,16 @@ async function setupTvLink(room) {
   const link = new TvLink({ onStatus: onTvStatus, onStream: onTvStream });
   state.tv = link;
   link.open(room);
+  tvAltCountdown();
+}
+function showTvAlt(on) { const el = $('#tv-alt'); if (el) el.hidden = !on; }
+// La TV nomes ensenya l'adreca si passen 3 minuts sense cap mobil connectat.
+function tvAltCountdown() {
+  clearTimeout(state.tvAltT);
+  showTvAlt(false);
+  state.tvAltT = setTimeout(() => {
+    if (state.mode === 'tv' && state.tvStatus !== 'live') showTvAlt(true);
+  }, 180000);
 }
 function onTvStream(stream) {
   if (stream) {
@@ -281,6 +329,12 @@ function onTvStatus(status) {
     st.dataset.state = status;
   }
   $('#tv-overlay').hidden = !(state.mode === 'tv' && status !== 'live' && state.screen === 'game');
+  if (status === 'live') {
+    clearTimeout(state.tvAltT);
+    showTvAlt(false);
+  } else if (state.mode === 'tv') {
+    tvAltCountdown();
+  }
   if (status === 'live' && prev !== 'live') {
     motion.reset();
     updateModeUI();
@@ -343,6 +397,7 @@ function makeApi(index, offX, halfW) {
   const motionProxy = two ? makeLocalMotion(offX, halfW) : motion;
   return {
     player: index,
+    duo: state.duo || {},
     motion: motionProxy,
     particles: pParticles[index],
     sfx,
@@ -350,6 +405,7 @@ function makeApi(index, offX, halfW) {
     get H() { return view.h; },
     say(text, mood = 'happy', ms = 2400) { coachSay(index, text, mood, ms); },
     addScore(n) { state.scores[index] += n; updateScores(); },
+    addScoreTo(i, n) { if (i === 0 || i === 1) { state.scores[i] += n; updateScores(); } },
     setLives(n) {
       state.livesArr[index] = n;
       if (n > state.maxLivesArr[index]) state.maxLivesArr[index] = n;
@@ -457,6 +513,7 @@ async function startGame(def) {
     showScreen('tv'); updateModeUI();
     return;
   }
+  if (def.duoOnly && state.players !== 2) { showToast('Aquest joc és només per a dos jugadors.'); return; }
   stopBriefLoop();
   wakeAudio();
   sfx.ready();
@@ -466,6 +523,7 @@ async function startGame(def) {
   });
   pParticles.forEach((p) => p.clear());
   state.gameDef = def; state.games = [];
+  state.duo = two ? { pull: [0, 0] } : null;
   state.scores = [0, 0]; state.timer = def.duration; state.elapsed = 0;
   state.over = [false, false];
   state.livesArr = [Infinity, Infinity]; state.maxLivesArr = [0, 0];
@@ -856,8 +914,13 @@ function showDuoProfiles() {
 
 /* ---------- Mà virtual: prémer botons amb la càmera ---------- */
 const AIR_SCREENS = ['menu', 'brief', 'results', 'profile', 'ranking', 'tv'];
-const AIR_NEED = 0.9;
-const air = { on: false, t: 0, cool: 0, target: null, lock: null, screen: '', last: 0 };
+const AIR_NEED = 0.9;      // segons amb la mà quieta sobre un botó per prémer
+const AIR_CATCH = 0.45;    // segons amb la mà sobre el cursor per atrapar-lo
+const AIR_LOST = 2.6;      // segons sense veure la mà abans de reiniciar el cursor
+const air = {
+  on: false, t: 0, cool: 0, target: null, lock: null, screen: '', last: 0,
+  held: false, catchT: 0, lostT: 0, x: 0, y: 0
+};
 try { air.on = localStorage.getItem('poptoy.air') === '1'; } catch (e) { /* ignore */ }
 const hasVision = () => (state.mode === 'tv' ? state.tvStatus === 'live' : !!video.srcObject);
 
@@ -869,8 +932,7 @@ function clearAirTarget() {
   if (air.target) air.target.classList.remove('air-target');
   air.target = null;
   air.t = 0;
-  const el = $('#air-cursor');
-  if (el) { el.hidden = true; el.classList.remove('hot'); }
+  paintAir(0);
 }
 function paintAir(p) {
   const el = $('#air-cursor');
@@ -879,19 +941,75 @@ function paintAir(p) {
   if (fill) fill.style.strokeDashoffset = String(264 * (1 - p));
   el.classList.toggle('hot', p > 0.03);
 }
-function airTick(dt) {
-  air.cool = Math.max(0, air.cool - dt);
-  if (!air.on || !AIR_SCREENS.includes(state.screen) || !hasVision()) { clearAirTarget(); return; }
-  const c = motion.centroid();
-  if (!c) { clearAirTarget(); return; }
+function parkSpot() {
+  return { x: view.w * 0.5, y: view.h * 0.64 };
+}
+function placeCursor(x, y, parked) {
   const el = $('#air-cursor');
   if (!el) return;
   el.hidden = false;
-  el.style.left = c.x + 'px';
-  el.style.top = c.y + 'px';
-  const under = document.elementFromPoint(c.x, c.y);
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  if (el.dataset.parked !== (parked ? '1' : '0')) {
+    el.dataset.parked = parked ? '1' : '0';
+    el.classList.toggle('parked', parked);
+    const lab = el.querySelector('.air-label');
+    if (lab) lab.textContent = parked ? 'Posa la mà aquí' : '';
+  }
+}
+// La mà torna al seu lloc fix i espera que l'usuari la torni a atrapar.
+function parkCursor() {
+  air.held = false; air.catchT = 0; air.lostT = 0; air.lock = null;
+  const p = parkSpot();
+  air.x = p.x; air.y = p.y;
+  clearAirTarget();
+  placeCursor(p.x, p.y, true);
+}
+function airTick(dt) {
+  air.cool = Math.max(0, air.cool - dt);
+  const el = $('#air-cursor');
+  if (!el) return;
+  if (!air.on || !AIR_SCREENS.includes(state.screen) || !hasVision()) {
+    clearAirTarget();
+    el.hidden = true;
+    air.held = false;
+    return;
+  }
+  const c = motion.centroid();
+  if (!air.held) {
+    // El cursor esta quiet en un lloc fix fins que la mà hi passa a sobre.
+    if (el.hidden) parkCursor();
+    placeCursor(air.x, air.y, true);
+    const r = clamp(Math.min(view.w, view.h) * 0.22, 90, 240);
+    if (c && Math.hypot(c.x - air.x, c.y - air.y) < r) {
+      air.catchT += dt;
+      paintAir(Math.min(1, air.catchT / AIR_CATCH));
+      if (air.catchT >= AIR_CATCH) {
+        air.held = true; air.lostT = 0; air.cool = 0.4; air.t = 0; air.catchT = 0;
+        air.x = c.x; air.y = c.y;
+        sfx.pop(30);
+        placeCursor(air.x, air.y, false);
+      }
+    } else {
+      air.catchT = 0;
+      paintAir(0);
+    }
+    return;
+  }
+  // Atrapada: el cursor segueix la mà i es queda a l'últim lloc si la perd un moment.
+  if (c) {
+    air.lostT = 0;
+    const k = Math.min(1, dt * 12);
+    air.x += (c.x - air.x) * k;
+    air.y += (c.y - air.y) * k;
+  } else {
+    air.lostT += dt;
+    if (air.lostT > AIR_LOST) { parkCursor(); return; }
+  }
+  placeCursor(air.x, air.y, false);
+  const under = document.elementFromPoint(air.x, air.y);
   const btn = under && under.closest ? under.closest('button') : null;
-  if (air.lock && usable !== air.lock) air.lock = null;
+  if (air.lock && !document.contains(air.lock)) air.lock = null;
   const usable = btn && !btn.disabled && !btn.classList.contains('hud-quit') && btn !== air.lock ? btn : null;
   if (usable !== air.target) {
     if (air.target) air.target.classList.remove('air-target');
@@ -918,11 +1036,98 @@ function airLoop(ts) {
   if (!AIR_SCREENS.includes(s)) { air.last = ts; return; }
   const dt = clamp((ts - (air.last || ts)) / 1000, 0, 0.05);
   air.last = ts;
-  if (air.screen !== s) { air.screen = s; air.cool = 1.6; air.lock = null; clearAirTarget(); }
+  if (air.screen !== s) { air.screen = s; air.cool = 1.6; parkCursor(); }
   if (s !== 'brief') motion.update(dt);
   airTick(dt);
 }
 requestAnimationFrame(airLoop);
+
+/* ---------- QR TV: el mobil llegeix el codi de la TV ---------- */
+let qrStream = null, qrRaf = 0, qrDone = false, qrCanvas = null, qrCtx = null, qrLast = 0;
+
+function qrStop() {
+  if (qrRaf) { cancelAnimationFrame(qrRaf); qrRaf = 0; }
+  if (qrStream) { qrStream.getTracks().forEach((t) => t.stop()); qrStream = null; }
+  const v = $('#qr-video');
+  if (v) v.srcObject = null;
+}
+function closeQrScanner() {
+  qrDone = true;
+  qrStop();
+  const m = $('#modal-qr');
+  if (m) m.hidden = true;
+}
+async function openQrScanner() {
+  wakeAudio(); sfx.click();
+  qrDone = false;
+  const modal = $('#modal-qr'), v = $('#qr-video'), msg = $('#qr-scan-msg');
+  if (!modal || !v) return;
+  modal.hidden = false;
+  msg.textContent = 'Buscant el codi…';
+  qrStop();
+  qrDone = false;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    msg.textContent = 'Aquest navegador no permet obrir la càmera. Obre el QR amb la càmera del telèfon.';
+    return;
+  }
+  try {
+    qrStream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
+    v.srcObject = qrStream;
+    await v.play().catch(() => {});
+    qrScanLoop();
+  } catch (e) {
+    console.warn('[PopToy] QR', e);
+    msg.textContent = 'No s\'ha pogut obrir la càmera. Dona permís a la càmera i torna-ho a provar.';
+  }
+}
+function qrScanLoop() {
+  if (qrDone) return;
+  const v = $('#qr-video');
+  if (!v || !v.srcObject || v.readyState < 2 || !v.videoWidth) { qrRaf = requestAnimationFrame(qrScanLoop); return; }
+  const now = (window.performance && performance.now) ? performance.now() : Date.now();
+  if (now - qrLast > 180) {
+    qrLast = now;
+    const W = 320, H = Math.max(1, Math.round(W * v.videoHeight / v.videoWidth));
+    if (!qrCanvas) { qrCanvas = document.createElement('canvas'); qrCtx = qrCanvas.getContext('2d', { willReadFrequently: true }); }
+    if (qrCanvas.width !== W) { qrCanvas.width = W; qrCanvas.height = H; }
+    qrCtx.drawImage(v, 0, 0, W, H);
+    let text = '';
+    try {
+      const img = qrCtx.getImageData(0, 0, W, H);
+      if (typeof jsQR === 'function') {
+        const res = jsQR(img.data, W, H, { inversionAttempts: 'dontInvert' });
+        if (res && res.data) text = res.data;
+      }
+    } catch (e) { /* ignore */ }
+    if (text) { onQrText(text); return; }
+  }
+  qrRaf = requestAnimationFrame(qrScanLoop);
+}
+function onQrText(text) {
+  const msg = $('#qr-scan-msg');
+  let url = String(text || '').trim();
+  const m = /room=([A-Za-z0-9]{4})/.exec(url);
+  let code = m ? m[1].toUpperCase() : '';
+  if (!code && /^[A-Za-z0-9]{4}$/.test(url)) code = url.toUpperCase();
+  if (!code) {
+    if (msg) msg.textContent = 'Aquest QR no sembla de PopToy. Prova un altre cop.';
+    qrLast = 0;
+    qrRaf = requestAnimationFrame(qrScanLoop);
+    return;
+  }
+  if (!/^https?:\/\//i.test(url)) url = `${location.origin}/camera.html?room=${encodeURIComponent(code)}`;
+  qrDone = true;
+  if (msg) msg.textContent = 'QR llegit! Connectant amb la TV…';
+  sfx.good();
+  setTimeout(() => {
+    qrStop();
+    const sep = url.includes('?') ? '&' : '?';
+    location.href = url + sep + 'go=1';
+  }, 500);
+}
 
 /* ---------- Pantalla de carrega ---------- */
 let loadingHideT = null;
@@ -998,11 +1203,19 @@ function fillBrief(def) {
   $('#brief-mode').textContent = two ? '👥 2 jugadors' : '👤 1 jugador';
   $('#brief-demo').innerHTML = gameDemoSVG(def.id);
   $('#brief-steps').innerHTML = briefSteps(def, two).map((s) => `<li>${s}</li>`).join('');
-  $('#brief-guide').innerHTML = positionGuideSVG(two);
-  $('#brief-guide-tag').textContent = two ? 'J1 a l\'esquerra · J2 a la dreta' : 'Posa\'t dins del marc';
+  // Cada joc diu si n'hi ha prou amb mig cos o cal veure tot el cos.
+  const fullBody = def.frame === 'full';
+  $('#brief-guide').innerHTML = positionGuideSVG(two, fullBody ? 'full' : 'upper');
+  $('#brief-guide-tag').textContent = two
+    ? 'J1 a l\'esquerra · J2 a la dreta'
+    : (fullBody ? 'Que es vegi tot el cos' : 'Posa\'t dins del marc');
   $('#brief-tip').textContent = two
-    ? 'Poseu-vos un a cada meitat, a un metre i mig de la càmera. Que es vegin el cap i les mans de tots dos.'
-    : 'Posa\'t a un metre i mig de la càmera. Que es vegin el cap, les espatlles i les mans dins del marc.';
+    ? (fullBody
+      ? 'Poseu-vos un a cada meitat, a dos metres de la càmera. Que es vegi tot el cos de tots dos, del cap fins als peus.'
+      : 'Poseu-vos un a cada meitat, a un metre i mig de la càmera. Que es vegin el cap i les mans de tots dos.')
+    : (fullBody
+      ? 'Posa\'t a dos metres de la càmera. Que es vegi tot el cos, del cap fins als peus.'
+      : 'Posa\'t a un metre i mig de la càmera. Que es vegin el cap, les espatlles i les mans dins del marc.');
   const checks = $('#brief-checks');
   checks.innerHTML = two
     ? '<span class="brief-check" id="brief-check-0">J1 · esperant…</span><span class="brief-check" id="brief-check-1">J2 · esperant…</span>'
@@ -1073,6 +1286,10 @@ function stopBriefLoop() {
 
 async function openBrief(def) {
   if (state.mode === 'tv' && state.tvStatus !== 'live') { showScreen('tv'); updateModeUI(); return; }
+  if (def.duoOnly && state.players !== 2) {
+    showToast('Aquest joc és només per a dos jugadors. Tria «2 jugadors» al menú.', 3600);
+    return;
+  }
   wakeAudio();
   sfx.click();
   if (state.screen !== 'brief') sfx.swoosh();
@@ -1104,7 +1321,9 @@ function closeBrief() {
 /* ---------- Entrades ---------- */
 $$('.mode-btn').forEach((b) => b.addEventListener('click', () => {
   wakeAudio();
-  if (b.dataset.mode === 'tv') switchToTv(); else switchToSolo();
+  if (b.dataset.mode !== 'tv') switchToSolo();
+  else if (isTvDevice()) switchToTv();
+  else openQrScanner();
 }));
 
 $$('.player-btn').forEach((b) => b.addEventListener('click', () => {
@@ -1112,6 +1331,7 @@ $$('.player-btn').forEach((b) => b.addEventListener('click', () => {
   state.players = b.dataset.players === '2' ? 2 : 1;
   try { localStorage.setItem('poptoy.players', String(state.players)); } catch (e) { /* ignore */ }
   updatePlayersUI();
+  buildMenu();
   const m = $('#menu-mascot');
   if (m) {
     setMascot(m, state.players === 2 ? 'cheer' : 'happy', state.players === 2
@@ -1191,13 +1411,18 @@ $('#btn-air').addEventListener('click', async () => {
   updateAirBtn();
   clearAirTarget();
   if (air.on) {
-    showToast('Mà virtual activada: mou la mà i mantén-la sobre un botó per prémer\'l.', 4200);
+    parkCursor();
+    showToast('Mà virtual activada: posa la mà sobre el cursor per atrapar-lo i porta\'l fins a un botó.', 4800);
     if (state.mode === 'solo' && !state.stream) await withLoading('Encenent la càmera…', 400, () => ensureLocalCamera());
   } else {
+    const cursor = $('#air-cursor'); if (cursor) cursor.hidden = true;
     showToast('Mà virtual apagada.');
   }
 });
 updateAirBtn();
+
+$('#btn-qr-close').addEventListener('click', closeQrScanner);
+$('#modal-qr').addEventListener('click', (e) => { if (e.target.id === 'modal-qr') closeQrScanner(); });
 
 $('#btn-profile-chip').addEventListener('click', openProfile);
 $('#btn-ranking').addEventListener('click', openRanking);
@@ -1248,6 +1473,7 @@ window.addEventListener('pointerdown', (e) => {
 window.addEventListener('keydown', (e) => {
   wakeAudio();
   if (e.key === 'Escape') {
+    if (!$('#modal-qr').hidden) { closeQrScanner(); return; }
     if (!$('#modal-help').hidden) { $('#modal-help').hidden = true; return; }
     if (state.screen === 'game') quitGame();
     else if (state.screen === 'brief') closeBrief();
@@ -1257,7 +1483,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (state.screen === 'menu' && /^[1-9]$/.test(e.key)) {
-    const g = GAMES[Number(e.key) - 1];
+    const g = menuOrder[Number(e.key) - 1];
     if (g) { if (state.mode === 'tv' && state.tvStatus !== 'live') return; openBrief(g); }
   }
 });
@@ -1266,3 +1492,6 @@ motion.attach(video);
 motion.setSensitivity(settings.sens);
 buildMenu();
 updateModeUI();
+
+// A Google TV l'app comença directament en mode TV: només el QR per vincular el mòbil.
+if (isTvDevice()) switchToTv();

@@ -133,7 +133,7 @@ export class Motion {
       for (let x = 0; x < aw; x++) {
         const v = heat[y * aw + x];
         sum += v;
-        const sx = this.offX + (1 - (x + 0.5) / aw) * this.dispW;
+        const sx = this.offX + ((x + 0.5) / aw) * this.dispW;
         if (sx < mid) { sumL += v; nL++; } else { sumR += v; nR++; }
       }
     }
@@ -154,16 +154,16 @@ export class Motion {
     if (W / H > va) { this.dispW = W; this.dispH = W / va; this.offX = 0; this.offY = (H - this.dispH) / 2; }
     else { this.dispH = H; this.dispW = H * va; this.offX = (W - this.dispW) / 2; this.offY = 0; }
   }
-  // Pantalla (px) -> graella (les mateixes coordenades que veu l'usuari, amb mirall).
+  // Pantalla (px) -> graella. La graella ja esta girada com el video, aixi que no es torna a girar.
   screenToGrid(px, py) {
     this._layout();
     const u = (px - this.offX) / this.dispW, v = (py - this.offY) / this.dispH;
-    return { x: (1 - u) * this.aw - 0.5, y: v * this.ah - 0.5 };
+    return { x: u * this.aw - 0.5, y: v * this.ah - 0.5 };
   }
   // Graella -> pantalla (px).
   gridToScreen(gx, gy) {
     this._layout();
-    const u = 1 - (gx + 0.5) / this.aw, v = (gy + 0.5) / this.ah;
+    const u = (gx + 0.5) / this.aw, v = (gy + 0.5) / this.ah;
     return { x: this.offX + u * this.dispW, y: this.offY + v * this.dispH };
   }
   // Mitjana de moviment dins d'un cercle de la pantalla (0..1).
@@ -195,7 +195,7 @@ export class Motion {
       const sy = offY + ((y + 0.5) / ah) * dispH;
       for (let x = 0; x < aw; x++) {
         const v = now[y * aw + x];
-        if (v >= thr) cb(offX + (1 - (x + 0.5) / aw) * dispW, sy, v);
+        if (v >= thr) cb(offX + ((x + 0.5) / aw) * dispW, sy, v);
       }
     }
   }
@@ -208,7 +208,7 @@ export class Motion {
       const py = offY + ((y + 0.5) / ah) * dispH;
       for (let x = 0; x < aw; x++) {
         const v = heat[y * aw + x];
-        if (v > 0.12) { sw += v; sx += v * (offX + (1 - (x + 0.5) / aw) * dispW); sy += v * py; }
+        if (v > 0.12) { sw += v; sx += v * (offX + ((x + 0.5) / aw) * dispW); sy += v * py; }
       }
     }
     return sw > 0 ? { x: sx / sw, y: sy / sw, weight: sw } : null;

@@ -36,6 +36,20 @@ kbd { font-family: inherit; }
 
 /* ---------- Menu ---------- */
 .menu-wrap { max-width: 1180px; margin: 0 auto; padding: clamp(14px, 2.4vw, 34px) clamp(14px, 3vw, 36px) 30px; position: relative; z-index: 2; }
+/* Capçalera: perfil a l'esquerra, ranquing a la dreta */
+.menu-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: clamp(8px, 1.6vw, 18px); }
+.hero-text { text-align: center; }
+.logo-img { margin-left: auto; margin-right: auto; }
+.tagline { margin-left: auto; margin-right: auto; }
+.switch-row { justify-content: center; }
+.mode-hint { margin-left: auto; margin-right: auto; }
+.fase-title {
+  grid-column: 1 / -1; margin: 10px 0 0; font-size: 14px; font-weight: 900; letter-spacing: .8px;
+  text-transform: uppercase; color: #ffe98a; display: flex; align-items: center; gap: 12px;
+}
+.fase-title::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .18); }
+.fase-title:first-child { margin-top: 0; }
+.games-grid { margin-left: auto; margin-right: auto; }
 .hero { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; align-items: center; margin-bottom: clamp(10px, 2vw, 24px); }
 .logo { margin: 0 0 6px; line-height: 0; }
 .logo-img { display: block; width: auto; height: clamp(72px, 10vw, 132px); max-width: 100%; filter: drop-shadow(0 10px 18px rgba(0,0,0,.42)); }
@@ -113,13 +127,15 @@ kbd { font-family: inherit; }
 .game-card p { margin: 0 0 14px; font-size: 14px; line-height: 1.35; color: #d9eeff; min-height: 3.9em; }
 .card-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 800; color: #bfe1ff; }
 .card-best { color: var(--yellow); }
+.card-duo { color: #9be8ff; font-weight: 900; }
+.game-card.duo-card { border-style: dashed; }
 .game-card kbd {
   position: absolute; top: 14px; right: 14px; font-size: 11px; font-weight: 900; color: #bfe1ff;
   background: rgba(3,22,40,.6); border: 1px solid rgba(255,255,255,.2); border-radius: 8px; padding: 2px 7px;
 }
 
 /* ---------- Peu del menu ---------- */
-.menu-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: clamp(14px, 2.2vw, 26px); }
+.menu-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; margin-top: clamp(14px, 2.2vw, 26px); }
 .setting {
   display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; color: #dff3ff;
   background: rgba(3,22,40,.5); border: 2px solid rgba(255,255,255,.14); padding: 8px 14px; border-radius: 999px;
@@ -166,6 +182,28 @@ kbd { font-family: inherit; }
 .qr-box { background: #fff; border-radius: 22px; padding: 12px; aspect-ratio: 1; width: min(100%, 320px); justify-self: center; display: grid; place-items: center; }
 .qr-box svg { width: 100%; height: 100%; display: block; }
 .qr-box:empty { display: none; }
+
+/* Vincular el mobil: la TV nomes ensenya el QR */
+.tv-link { max-width: 620px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.tv-link .qr-box { width: min(46vh, 400px); max-width: 100%; margin: 6px 0; }
+.tv-kicker { margin: 0 0 4px; font-size: 12.5px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #9fd0f5; }
+.tv-scan-hint { margin: 8px 0 0; font-size: 15px; line-height: 1.4; color: #dff3ff; max-width: 430px; }
+.tv-link .tv-status { margin: 14px 0 10px; }
+.tv-alt { width: 100%; margin-top: 10px; padding-top: 12px; border-top: 2px dashed rgba(255, 255, 255, .2); }
+.tv-alt[hidden] { display: none; }
+.tv-alt-note { margin: 0 0 6px; font-size: 13px; color: #a9d4f5; }
+.tv-alt .room-code { font-size: clamp(40px, 6vw, 64px); }
+
+/* Lector de QR al mobil */
+.qr-scan-card { width: min(440px, 100%); text-align: center; }
+.qr-scan-card p { color: #dff3ff; font-size: 14.5px; line-height: 1.4; }
+.qr-scan-box {
+  position: relative; width: min(100%, 320px); aspect-ratio: 1; margin: 10px auto;
+  border-radius: 20px; overflow: hidden; background: #03121f; border: 2px solid rgba(255, 255, 255, .22);
+}
+.qr-scan-box video { width: 100%; height: 100%; object-fit: cover; }
+.qr-scan-frame { position: absolute; inset: 12%; border: 3px dashed var(--yellow); border-radius: 16px; }
+.qr-scan-card .panel-actions { justify-content: center; margin-top: 8px; }
 
 /* ---------- Pantalla de joc ---------- */
 #screen-game { display: none; overflow: hidden; background: #04182c; }
@@ -398,6 +436,7 @@ kbd { font-family: inherit; }
 @keyframes loadingIn { from { opacity: 0; } to { opacity: 1; } }
 .loading-box { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 20px; }
 .loading-mascot { width: clamp(110px, 20vw, 170px); justify-content: center; }
+.loading-mascot .mascot-art { width: 100%; }
 .loading-mascot .bubble { display: none; }
 .loading-bubbles { display: flex; gap: 10px; height: 28px; align-items: flex-end; }
 .loading-bubbles span {
@@ -579,6 +618,16 @@ kbd { font-family: inherit; }
 .air-fill { stroke: var(--yellow); stroke-dashoffset: 264; }
 .air-cursor .air-hand { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); font-size: 34px; }
 .air-cursor.hot .air-fill { stroke: #5ee08a; }
+.air-cursor.parked .air-track { stroke-dasharray: 12 16; animation: airSpin 7s linear infinite; }
+.air-cursor.parked .air-hand { animation: airBob 1.2s ease-in-out infinite; }
+@keyframes airSpin { to { transform: rotate(270deg); } }
+@keyframes airBob { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, -62%); } }
+.air-label {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 4px;
+  white-space: nowrap; background: rgba(4, 24, 44, .9); border: 2px solid rgba(255, 255, 255, .25);
+  color: #fff; font-weight: 800; font-size: 14px; padding: 4px 12px; border-radius: 999px; pointer-events: none;
+}
+.air-label:empty { display: none; }
 button.air-target { outline: 4px solid var(--yellow); outline-offset: 3px; box-shadow: 0 0 0 8px rgba(255,210,31,.22); }
 
 /* ---------- Triar perfil en 2 jugadors ---------- */
@@ -621,4 +670,163 @@ button.air-target { outline: 4px solid var(--yellow); outline-offset: 3px; box-s
   .brief-profiles { margin-top: 8px; padding-top: 8px; margin-bottom: 2px; }
   .duo-pick h4 { margin-bottom: 5px; }
   .brief-actions { margin-top: 8px; }
+}
+
+/* ---------- Mobil: tot compacte dins la pantalla, sense fer scroll ---------- */
+@media (max-width: 560px) {
+  .menu-wrap {
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    min-height: 100%; display: flex; flex-direction: column; gap: 7px;
+  }
+  .menu-top { margin-bottom: 4px; }
+  .fase-title { display: none; }
+  .switch-row { align-items: stretch; }
+  .hero { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 0; }
+  .hero-mascot { display: none; }
+  .logo { margin: 0; }
+  .logo-img { height: 44px; }
+  .tagline { display: none; }
+  .profile-row { margin: 0; gap: 6px; }
+  .profile-chip { padding: 3px 11px 3px 3px; }
+  .chip-avatar { width: 30px; height: 30px; }
+  .chip-text small { font-size: 8.5px; }
+  .chip-text strong { font-size: 12.5px; }
+  .chip-btn { font-size: 12px; padding: 6px 10px; }
+  .switch-row { display: flex; flex-direction: column; gap: 5px; }
+  .mode-switch { width: 100%; flex-wrap: wrap; padding: 3px; gap: 3px; }
+  .mode-btn { flex: 1 1 40%; min-width: 0; padding: 6px 4px; font-size: 11px; line-height: 1.15; white-space: normal; text-align: center; }
+  .mode-hint { display: none; }
+  .games-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .game-card {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 5px 4px 4px; border-radius: 12px; gap: 1px;
+  }
+  .game-card:hover { transform: none; }
+  .card-icon { width: 26px; height: 26px; font-size: 14px; margin: 0; box-shadow: 0 2px 0 rgba(0,0,0,.28), inset 0 0 0 2px rgba(255,255,255,.28); }
+  .game-card h3 { font-size: 10.5px; margin: 0; line-height: 1.12; }
+  .game-card p { display: none; }
+  .card-meta { font-size: 9px; flex-wrap: wrap; justify-content: center; gap: 0 4px; }
+  .card-best { display: none; }
+  .game-card kbd { display: none; }
+  .menu-foot { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .menu-foot .setting {
+    grid-column: 1 / -1; padding: 4px 10px; font-size: 11.5px; gap: 6px; justify-content: space-between;
+  }
+  .menu-foot .setting input[type="range"] { flex: 1 1 auto; width: auto; min-width: 0; }
+  .menu-foot .setting span { min-width: 40px; text-align: right; }
+  .menu-foot .chip-btn { padding: 7px 6px; font-size: 11.5px; text-align: center; }
+
+  #screen-results { padding: 8px; }
+  .results-card { padding: 12px 14px; border-radius: 22px; }
+  .results-mascot .mascot-art { width: 72px; }
+  .results-mascot .bubble { margin-bottom: 12px; font-size: 12.5px; padding: 8px 12px; }
+  .results-card h2 { font-size: 24px; }
+  .stars { font-size: 34px; letter-spacing: 5px; margin: 2px 0 4px; }
+  .score-big { font-size: 44px; }
+  .best-line { margin: 6px 0 10px; font-size: 13.5px; }
+  .results-profile { margin-bottom: 8px; font-size: 13px; }
+  .results-actions { gap: 6px; }
+  .results-actions .btn { font-size: 13px; padding: 8px 12px; }
+  .duo-card { padding: 10px 8px; }
+  .duo-score { font-size: 32px; }
+  .duo-avatar { width: 38px; height: 38px; }
+
+  #screen-brief { padding: 5px; }
+  .brief-card { padding: 9px 10px 11px; border-radius: 20px; }
+  .brief-head { gap: 7px; margin: 0 0 6px; }
+  .brief-icon { width: 38px; height: 38px; font-size: 21px; border-radius: 12px; }
+  .brief-titles h2 { font-size: 19px; }
+  .brief-titles p { font-size: 11.5px; }
+  .brief-chips span { font-size: 11px; padding: 4px 9px; }
+  .brief-grid { gap: 8px; }
+  .brief-demo { display: none; }
+  .brief-col h3 { font-size: 12.5px; margin-bottom: 4px; }
+  .brief-steps { font-size: 12px; line-height: 1.3; padding-left: 17px; }
+  .brief-steps li { margin-bottom: 3px; }
+  .brief-guide { width: min(100%, 200px); }
+  .brief-live { font-size: 11.5px; margin: 5px 0 4px; gap: 6px; }
+  .brief-check { font-size: 10.5px; padding: 3px 8px; }
+  .brief-tip { font-size: 11px; }
+  .brief-profiles { margin-top: 6px; padding-top: 6px; gap: 6px; }
+  .duo-pick h4 { font-size: 12px; margin-bottom: 4px; }
+  .pick-chip { font-size: 11.5px; padding: 3px 9px 3px 3px; }
+  .pick-chip img, .pick-chip svg { width: 22px; height: 22px; }
+  .brief-actions { margin-top: 7px; gap: 7px; }
+  .brief-actions .btn { font-size: 13px; padding: 8px 12px; }
+  .btn-start { font-size: 16px; padding: 9px 16px; }
+
+  #screen-tv { padding: 6px; }
+  .tv-card { padding: 13px; border-radius: 20px; }
+  .tv-card h2 { font-size: 20px; }
+  .tv-link .qr-box { width: min(56vh, 64vw); }
+  .tv-scan-hint { font-size: 12.5px; }
+  .tv-kicker { font-size: 10.5px; }
+  .qr-scan-box { width: min(100%, 260px); }
+  .tv-lead { font-size: 12.5px; margin-bottom: 10px; }
+  .tv-label { font-size: 10.5px; margin-top: 8px; }
+  .room-code { font-size: 44px; }
+  .tv-url code { font-size: 11px; padding: 6px 8px; flex-basis: 100%; }
+  .tv-note { font-size: 11px; margin: 8px 0; }
+  .tv-status { font-size: 13px; padding: 7px 13px; margin: 4px 0 10px; }
+  .qr-box { width: min(48vw, 180px); }
+  .tv-card .btn { font-size: 13px; padding: 8px 14px; }
+
+  .panel-wrap { padding: 7px 9px; }
+  .panel-card { padding: 13px; border-radius: 20px; }
+  .panel-card h2 { font-size: 20px; }
+  .panel-lead { font-size: 12px; margin-bottom: 10px; }
+  .panel-note { font-size: 11px; }
+  .profile-edit { gap: 8px; }
+  .profile-avatar { width: 80px; height: 80px; border-radius: 18px; }
+  .field { font-size: 12px; }
+  .field input { font-size: 15px; padding: 8px 11px; margin-top: 4px; }
+  #profile-video { width: min(150px, 40vw); }
+  .photo-actions { gap: 6px; }
+  .photo-actions .btn { font-size: 12px; padding: 7px 10px; }
+  .profile-list, .rank-games { margin-top: 10px; gap: 5px; }
+  .profile-mini .pick { font-size: 12px; }
+  .rank-game { font-size: 11.5px; padding: 6px 10px; }
+  .rank-row { padding: 7px 10px; gap: 8px; }
+  .rank-pos { font-size: 16px; width: 26px; }
+  .rank-avatar { width: 32px; height: 32px; }
+  .rank-name { font-size: 13.5px; }
+  .rank-pts { font-size: 16px; }
+  .panel-actions { gap: 6px; margin-top: 10px; }
+  .panel-actions .btn { font-size: 12.5px; padding: 8px 11px; }
+  .modal { padding: 8px; }
+  .modal-card { padding: 14px; border-radius: 18px; }
+  .modal-card h2 { font-size: 19px; }
+  .modal-card h3 { font-size: 15px; margin: 12px 0 6px; }
+  .modal-card ol, .modal-card ul { font-size: 13px; line-height: 1.35; padding-left: 18px; }
+  .modal-card li { margin-bottom: 4px; }
+  .air-cursor { width: 76px; height: 76px; margin: -38px 0 0 -38px; }
+  .air-cursor .air-hand { font-size: 28px; }
+  .air-label { font-size: 12px; padding: 3px 10px; }
+}
+
+/* Mobils baixos: encara més compacte perquè el peu del menu quedi a la vista. */
+@media (max-width: 560px) and (max-height: 700px) {
+  .menu-wrap { gap: 5px; padding-top: 5px; }
+  .logo-img { height: 36px; }
+  .mode-btn { padding: 5px 4px; font-size: 10.5px; }
+  .games-grid { gap: 4px; }
+  .game-card { padding: 4px 3px 3px; }
+  .card-icon { width: 22px; height: 22px; font-size: 12px; }
+  .game-card h3 { font-size: 9.5px; }
+  .card-meta { font-size: 8.5px; }
+  .menu-foot { gap: 4px; }
+  .menu-foot .setting { padding: 3px 8px; font-size: 10.5px; }
+  .menu-foot .chip-btn { padding: 5px 5px; font-size: 10.5px; }
+  label[for="music-vol"] { display: none; }
+  .results-mascot .mascot-art { width: 58px; }
+  .results-card h2 { font-size: 21px; }
+  .stars { font-size: 28px; }
+  .score-big { font-size: 36px; }
+  .best-line { font-size: 12px; margin: 4px 0 8px; }
+  .results-actions .btn { font-size: 12px; padding: 7px 10px; }
+  .brief-icon { width: 32px; height: 32px; font-size: 18px; }
+  .brief-titles h2 { font-size: 17px; }
+  .brief-guide { width: min(100%, 168px); }
+  .brief-steps { font-size: 11px; }
+  .btn-start { font-size: 15px; }
 }

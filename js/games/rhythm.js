@@ -16,7 +16,7 @@ export default {
   stars: [300, 600, 900],
   create(api) {
     const notes = [];
-    let t = 0, beatT = 1.2, combo = 0, best = 0, flash = 0, hitPulse = 0;
+    let t = 0, beatT = 0.9, combo = 0, best = 0, flash = 0, hitPulse = 0;
     const laneX = (i, W) => W * ((i + 0.5) / 3);
     api.setObjective('Segueix el ritme i toca les notes!');
 
@@ -32,14 +32,16 @@ export default {
         t += dt; flash = Math.max(0, flash - dt * 2.5); hitPulse = Math.max(0, hitPulse - dt * 3);
         const W = api.W, H = api.H, hitY = H * 0.8;
         beatT -= dt;
-        if (beatT <= 0) { beatT += 60 / 96 / 2 * (Math.random() < 0.2 ? 2 : 1); spawn(); }
+        if (beatT <= 0) { beatT = rand(0.55, 0.85) * (Math.random() < 0.15 ? 1.5 : 1); spawn(); }
 
         for (let i = notes.length - 1; i >= 0; i--) {
           const n = notes[i];
           n.y += n.vy * dt;
           n.ph += dt * 6;
+          // Nomes compta el toc si la nota es a prop de la linia.
+          const inZone = Math.abs(n.y - hitY) < H * 0.16;
           const s = api.motion.sample(n.x, n.y, n.r * 1.5);
-          if (n.h.update(dt, s > 0.12)) {
+          if (n.h.update(dt, inZone && s > 0.1)) {
             const d = Math.abs(n.y - hitY);
             const perfect = d < H * 0.055;
             api.addScore(perfect ? 20 : 10);

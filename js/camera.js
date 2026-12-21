@@ -208,3 +208,8 @@ window.addEventListener('pagehide', () => {
     inp.focus();
   }
 })();
+
+// Si s'arriba des del QR de la TV (go=1), s'engega la camera i es connecta tot sol.
+if ((qs.get('go') === '1' || qs.get('auto') === '1') && room.length === 4) {
+  setTimeout(() => { begin(); }, 250);
+}

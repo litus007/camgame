@@ -19,18 +19,20 @@ La teva imatge de la càmera surt a la pantalla (com un mirall) i els jocs detec
 | 9 | 🎵 El ritme del Pop | Toca les notes quan arriben a la línia brillant. |
 | 10 | 🧠 Seqüència màgica | Memoritza l'ordre de les bombolles i repeteix-lo. |
 | 11 | 🪢 Estira la corda | Belluga el cos per arrossegar la perla i guanyar en Pop. |
+| 12 | 🪢 Duel de corda | **Només 2 jugadors.** Els dos estiren la mateixa corda; qui porti la perla al seu costat guanya la ronda. |
+| 13 | 🏐 Passa la pilota | **Només 2 jugadors.** Una sola pilota va i ve; cada toc l'envia al rival i si cau al teu costat, punt per a l'altre. |
 
 ## Menú i extres
 
-- **Selector de jocs**: targetes grans amb el rècord de cada joc. També es pot triar amb les tecles 1–9.
+- **Menú per fases**: el perfil és a dalt a l'esquerra i el rànquing a dalt a la dreta. Els jocs surten agrupats en fases (Escalfament, Acció i Repte), i amb dues persones apareix una quarta fase, «Duel a dos», amb els jocs que només es poden jugar de dos. També es pot triar amb les tecles 1–9.
 - **Perfil amb foto**: al menú, «Perfil» obre una pantalla per escriure el nom i fer-se una foto amb la càmera (o quedar-se amb l'avatar d'en Pop). Es poden tenir fins a 12 perfils i canviar-ne el nom o esborrar-los. Les fotos es fan petites (256×256) i no surten mai de l'aparell.
 - **Perfils en 2 jugadors**: a la guia prèvia, cada jugador tria el seu perfil (J1 a l'esquerra i J2 a la dreta). Els punts dels dos entren al rànquing amb el seu nom i la seva foto, i els resultats mostren els noms i si han fet rècord.
-- **Mà virtual**: amb la càmera encesa, a les pantalles de menú, guia, resultats, perfil i rànquing surt un cursor que segueix la mà. Mantén la mà quieta sobre un botó una mica més d'un segon i el botó es prem. Comença apagada i només s'activa amb el botó «Mà virtual» del menú.
+- **Mà virtual**: amb la càmera encesa, a les pantalles de menú, guia, resultats, perfil i rànquing surt un cursor quiet en un lloc fix. Posa la mà a sobre per atrapar-lo; aleshores et segueix i pots mantenir-la sobre un botó una mica més d'un segon per prémer'l. Si perds la mà uns segons, el cursor torna al seu lloc i espera que el tornis a atrapar. Comença apagada i només s'activa amb el botó «Mà virtual» del menú.
 - **Rànquing local**: «Rànquing» mostra els 10 millors d'aquest aparell, amb foto i nom. Es pot veure el total de tots els jocs o els millors punts d'un joc concret. Els punts d'1 jugador entren al rànquing del perfil actiu; els de 2 jugadors es queden a la pantalla de resultats.
 - **Guia abans de cada joc**: en triar un joc s'obre una pantalla prèvia amb una il·lustració de com es juga, els passos, la durada i una **guia de posició** dins d'un marc de càmera. La guia mostra la càmera en directe amb la silueta de com t'has de col·locar (un jugador al centre, o J1 a l'esquerra i J2 a la dreta) i comprova en directe si la càmera et detecta.
 - **Botó «Comença el joc!»**: el joc no arrenca fins que el prems. Així ningú no es queda parat quan comença el compte enrere.
 - **Animacions i pantalles de càrrega**: cada canvi d'escena té animació d'entrada, les targetes apareixen escalonades, les il·lustracions floten i una pantalla de càrrega amb en Pop acompanya els canvis de menú a guia i de guia a joc.
-- **1 jugador o 2 jugadors**: botó al menú. En mode 2 jugadors la pantalla es parteix en dos: el Jugador 1 juga a l'esquerra i el Jugador 2 a la dreta, cada un es mou a la seva meitat. Cada joc corre per separat per a cada jugador (puntuació, vides i mascota pròpies) i al final surt el guanyador amb les estrelles de cada un.
+- **1 jugador o 2 jugadors**: botó al menú. En mode 2 jugadors la pantalla es parteix en dos: el Jugador 1 juga a l'esquerra i el Jugador 2 a la dreta, cada un es mou a la seva meitat. Cada joc corre per separat per a cada jugador (puntuació, vides i mascota pròpies) i al final surt el guanyador amb les estrelles de cada un. Els jocs «Duel de corda» i «Passa la pilota» són exclusius de dos jugadors i fan servir una sola corda o una sola pilota compartida entre les dues meitats.
 - **Música ambiental**: música generativa suau (pads, baix, arpegi amb eco) amb botó per engegar-la o apagar-la i un regulador de volum. Es recorda entre sessions.
 - **Efectes de so** amb botó per apagar-los, i **sensibilitat** de la càmera ajustable.
 - **Foto** al final de cada partida i ajuda integrada («Com es juga»).
@@ -64,9 +66,11 @@ La primera vegada es crea un certificat local a `certs/` amb `openssl` perquè l
 
 ### Mode TV + mòbil, pas a pas
 
-1. A la TV (navegador de la TV, un Chromecast amb pantalla o un portàtil connectat a la TV), obre `https://<IP>:3000` i tria **«Juga a la TV amb el mòbil»**.
-2. Al mòbil (mateixa Wi-Fi), escaneja el QR o escriu l'adreça que surt. Prem **«Activa la càmera i connecta»** i posa el mòbil mirant-te.
-3. Quan la TV diu «Mòbil connectat!», tria un joc amb el comandament, el ratolí o les tecles 1–5.
+1. A la TV (navegador de la TV, un Chromecast amb pantalla o un portàtil connectat a la TV), obre `https://<IP>:3000` i tria **«QR TV»**. La pantalla gran només mostra un codi QR gran per vincular el mòbil.
+2. Al mòbil (mateixa Wi-Fi), obre PopToy, prem **«QR TV»** i apunta la càmera al codi QR de la TV. El mòbil es connecta sol i engega la càmera.
+3. Quan la TV diu «Mòbil connectat!», tria un joc amb el comandament, el ratolí o les tecles 1–9.
+
+Si passen 3 minuts sense cap mòbil connectat, la TV també ensenya l'adreça i el codi de sala per si algú prefereix escriure'ls a mà.
 
 Notes:
 
@@ -81,11 +85,11 @@ A la carpeta `android/` hi ha una app nativa (Kotlin + WebView) per a Google TV.
 
 Com funciona:
 
-1. Obres l'app a la TV. L'app engega el servidor local (port 3000, o el següent lliure fins al 3010) i carrega el joc.
-2. Tria **«Juga a la TV amb el mòbil»**. La TV mostra un codi QR i una adreça com `https://192.168.0.25:3000/camera.html?room=ABCD`.
-3. Al mòbil (mateixa Wi-Fi), escaneja el QR o escriu l'adreça. Si surt l'avís de seguretat, toca «Avançat → Continua».
-4. Prem «Activa la càmera i connecta» i posa el mòbil mirant-te. El vídeo va del mòbil a la TV directament per la Wi-Fi (WebRTC) i el joc es veu a la TV.
-5. Tria un joc amb el comandament (focus + OK, o tecles 1–5).
+1. Obres l'app a la TV. L'app engega el servidor local (port 3000, o el següent lliure fins al 3010), carrega el joc i entra sola en **mode TV**: només surt un codi QR per vincular el mòbil.
+2. Al mòbil (mateixa Wi-Fi), obre PopToy i prem **«QR TV»**. Apunta la càmera al codi QR de la TV; el mòbil es connecta sol.
+3. Si el mòbil no llegeix el QR, al cap de 3 minuts la TV ensenya l'adreça i el codi de sala. Si surt l'avís de seguretat, toca «Avançat → Continua».
+4. El vídeo va del mòbil a la TV directament per la Wi-Fi (WebRTC) i el joc es veu a la TV.
+5. Tria un joc amb el comandament (focus + OK, o tecles 1–9).
 
 Altres detalls:
 

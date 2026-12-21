@@ -38,7 +38,7 @@ export default {
         const f = fish, W = api.W, H = api.H;
         f.age += dt; f.ph += dt * 7;
         const s = api.motion.sample(f.x, f.y, f.r * 1.3);
-        if (s > 0.09) f.flee = 0.8;
+        if (s > 0.24) f.flee = 0.55;
         f.flee = Math.max(0, f.flee - dt);
         if (Math.hypot(f.tx - f.x, f.ty - f.y) < f.r * 1.6) {
           f.tx = rand(0.12, 0.88) * W; f.ty = rand(0.18, 0.82) * H;

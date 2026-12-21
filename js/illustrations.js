@@ -18,11 +18,12 @@ const arrow = (x1, y1, x2, y2, color = '#fff', w = 5) => {
   </g>`;
 };
 
-const figure = (x, y, s, fill, stroke, armsUp = true) => `
+const figure = (x, y, s, fill, stroke, armsUp = true, legs = false) => `
 <g transform="translate(${x} ${y}) scale(${s})">
   ${armsUp
     ? `<path d="M-14 -16 L-40 -46 M14 -16 L40 -46" stroke="${stroke}" stroke-width="13" stroke-linecap="round" fill="none"/>`
     : `<path d="M-14 -14 L-34 8 M14 -14 L34 6" stroke="${stroke}" stroke-width="13" stroke-linecap="round" fill="none"/>`}
+  ${legs ? `<path d="M-8 18 L-10 54 M8 18 L10 54" stroke="${stroke}" stroke-width="14" stroke-linecap="round" fill="none"/>` : ''}
   <circle cx="0" cy="-42" r="15" fill="${fill}" stroke="${stroke}" stroke-width="4"/>
   <path d="M-16 -22 Q0 -30 16 -22 L20 22 L8 22 L6 2 L-6 2 L-8 22 L-20 22 Z" fill="${fill}" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"/>
 </g>`;
@@ -218,7 +219,8 @@ export function gameDemoSVG(id) {
 }
 
 /* Guia per col·locar-se davant la càmera (1 o 2 jugadors). */
-export function positionGuideSVG(two) {
+export function positionGuideSVG(two, mode) {
+  const full = mode === 'full';
   const frame = `<rect x="10" y="10" width="380" height="280" rx="26" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="4" stroke-dasharray="14 10"/>`;
   const corners = `
     <g stroke="#ffd21f" stroke-width="7" stroke-linecap="round" fill="none">
@@ -230,12 +232,12 @@ export function positionGuideSVG(two) {
       <rect x="10" y="10" width="380" height="280" rx="26" fill="rgba(4,24,44,.18)"/>
       <rect x="98" y="30" width="204" height="240" rx="22" fill="rgba(255,210,31,.14)" stroke="#ffd21f" stroke-width="3" stroke-dasharray="10 9"/>
       ${frame}${corners}
-      <g opacity=".55">${figure(200, 166, 1.5, 'rgba(255,255,255,.28)', '#ffd21f', true)}</g>
+      <g opacity=".55">${figure(200, full ? 148 : 166, full ? 1.05 : 1.5, 'rgba(255,255,255,.28)', '#ffd21f', true, full)}</g>
       <g fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="5 7" opacity=".8">
         <ellipse cx="142" cy="104" rx="26" ry="22"/><ellipse cx="258" cy="104" rx="26" ry="22"/>
       </g>
       <rect x="132" y="262" width="136" height="26" rx="13" fill="#ffd21f"/>
-      <text x="200" y="280" text-anchor="middle" font-family="Baloo 2, Nunito, Segoe UI, sans-serif" font-size="15" font-weight="900" fill="#06233d">Posa't aquí</text>
+      <text x="200" y="280" text-anchor="middle" font-family="Baloo 2, Nunito, Segoe UI, sans-serif" font-size="15" font-weight="900" fill="#06233d">${full ? 'Tot el cos' : "Posa't aquí"}</text>
       <text x="336" y="42" text-anchor="middle" font-family="Baloo 2, Nunito, Segoe UI, sans-serif" font-size="14" font-weight="800" fill="#fff" opacity=".9">mans</text>
       <text x="66" y="42" text-anchor="middle" font-family="Baloo 2, Nunito, Segoe UI, sans-serif" font-size="14" font-weight="800" fill="#fff" opacity=".9">cap</text>
     </svg>`;
@@ -245,8 +247,8 @@ export function positionGuideSVG(two) {
     <rect x="200" y="10" width="190" height="280" rx="26" fill="rgba(255,107,90,.17)"/>
     ${frame}${corners}
     <line x1="200" y1="16" x2="200" y2="284" stroke="#fff" stroke-width="4" stroke-dasharray="12 10" opacity=".9"/>
-    <g opacity=".75">${figure(108, 168, 1.15, 'rgba(255,255,255,.3)', '#ffd21f', true)}</g>
-    <g opacity=".75">${figure(292, 168, 1.15, 'rgba(255,255,255,.3)', '#ff8a76', true)}</g>
+    <g opacity=".75">${figure(108, full ? 140 : 168, full ? 0.9 : 1.15, 'rgba(255,255,255,.3)', '#ffd21f', true, full)}</g>
+    <g opacity=".75">${figure(292, full ? 140 : 168, full ? 0.9 : 1.15, 'rgba(255,255,255,.3)', '#ff8a76', true, full)}</g>
     <circle cx="42" cy="48" r="18" fill="#ffd21f"/>
     <text x="42" y="54" text-anchor="middle" font-family="Baloo 2, Nunito, Segoe UI, sans-serif" font-size="17" font-weight="900" fill="#06233d">J1</text>
     <circle cx="358" cy="48" r="18" fill="#ff6b5a"/>

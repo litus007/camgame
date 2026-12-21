@@ -15,6 +15,7 @@ export default {
   tagline: 'Estira la corda contra en Pop. Belluga el cos per arrossegar la perla!',
   howto: 'Belluga el cos i les mans per estirar la corda. Porta la perla al teu costat abans que en Pop t\'arrossegui a tu.',
   duration: 45,
+  frame: 'full',
   stars: [200, 400, 650],
   create(api) {
     let p = 0.5, t = 0, wins = 0, losses = 0, flash = 0, sayT = 0;

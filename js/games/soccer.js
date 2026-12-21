@@ -80,7 +80,7 @@ export default {
           ball = null; spawnT = rand(0.5, 0.9);
           return;
         }
-        if (b.y < -b.r || b.x < -b.r * 2 || b.x > W + b.r * 2) {
+        if (b.y < -b.r || b.y > H + b.r || b.x < -b.r * 2 || b.x > W + b.r * 2) {
           api.sfx.bad();
           combo = 0;
           api.setObjective('Fora! Torna-ho a provar!');

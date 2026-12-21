@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#062a4a">
 <title>PopToy — Minijocs amb en Pop</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -15,21 +16,21 @@
 <!-- ============ MENÚ ============ -->
 <section id="screen-menu" class="screen active">
   <div class="menu-wrap">
+    <div class="menu-top">
+      <button id="btn-profile-chip" class="profile-chip" type="button" title="El meu perfil">
+        <span class="chip-avatar" id="chip-avatar" aria-hidden="true"></span>
+        <span class="chip-text"><small>Perfil</small><strong id="chip-name">Sense perfil</strong></span>
+      </button>
+      <button id="btn-ranking" class="chip-btn" type="button">🏆 Rànquing</button>
+    </div>
     <header class="hero">
       <div class="hero-text">
         <h1 class="logo"><img class="logo-img" src="art/logo-poptoy.webp" alt="PopToy — Minijocs amb en Pop"></h1>
         <p class="tagline">Els minijocs d'<strong>Esports Màgics</strong> amb en Pop, el pop groc més simpàtic del casal. Mou-te davant la càmera i juga!</p>
-        <div class="profile-row">
-          <button id="btn-profile-chip" class="profile-chip" type="button" title="El meu perfil">
-            <span class="chip-avatar" id="chip-avatar" aria-hidden="true"></span>
-            <span class="chip-text"><small>Perfil</small><strong id="chip-name">Sense perfil</strong></span>
-          </button>
-          <button id="btn-ranking" class="chip-btn" type="button">🏆 Rànquing</button>
-        </div>
         <div class="switch-row">
           <div class="mode-switch" role="tablist" aria-label="Manera de jugar">
             <button class="mode-btn active" data-mode="solo" role="tab" type="button">📱 Juga aquí</button>
-            <button class="mode-btn" data-mode="tv" role="tab" type="button">📺 Juga a la TV amb el mòbil</button>
+            <button class="mode-btn" data-mode="tv" role="tab" type="button">🔳 QR TV</button>
           </div>
           <div class="mode-switch players-switch" role="tablist" aria-label="Nombre de jugadors">
             <button class="player-btn active" data-players="1" role="tab" type="button">👤 1 jugador</button>
@@ -65,21 +66,20 @@
 
 <!-- ============ TV + MÒBIL ============ -->
 <section id="screen-tv" class="screen">
-  <div class="tv-card">
-    <h2>📺 Aquesta pantalla és la TV</h2>
-    <p class="tv-lead">Obre aquesta adreça al mòbil (o escaneja el codi QR). El mòbil farà de càmera i tu jugaràs a la TV.</p>
-    <div class="tv-grid">
-      <div class="tv-info">
-        <div class="tv-label">Codi de sala</div>
-        <div class="room-code" id="tv-code">----</div>
-        <div class="tv-label">Adreça per al mòbil</div>
-        <div class="tv-url"><code id="tv-url">…</code><button id="btn-copy" class="chip-btn" type="button">Copiar</button></div>
-        <p class="tv-note">El mòbil i la TV han de ser a la mateixa Wi-Fi. Al mòbil, si surt un avís de seguretat, toca «Continua» o «Avançat → Continua».</p>
-        <div id="tv-status" class="tv-status" data-state="waiting">Esperant el mòbil…</div>
-        <button id="btn-tv-back" class="btn" type="button">← Tornar a «Juga aquí»</button>
-      </div>
-      <div class="qr-box" id="tv-qr" aria-label="Codi QR per obrir la càmera al mòbil"></div>
+  <div class="tv-card tv-link">
+    <p class="tv-kicker">Vincular el mòbil</p>
+    <h2>📱 Escaneja aquest QR</h2>
+    <div class="qr-box" id="tv-qr" aria-label="Codi QR per vincular el mòbil"></div>
+    <p class="tv-scan-hint">Obre PopToy al mòbil i prem «QR TV». Apunta la càmera a aquest codi.</p>
+    <div id="tv-status" class="tv-status" data-state="waiting">Esperant el mòbil…</div>
+    <div class="tv-alt" id="tv-alt" hidden>
+      <p class="tv-alt-note">Si el QR no funciona, obre aquesta adreça al navegador del mòbil:</p>
+      <div class="tv-url"><code id="tv-url">…</code><button id="btn-copy" class="chip-btn" type="button">Copiar</button></div>
+      <div class="tv-label">Codi de sala</div>
+      <div class="room-code" id="tv-code">----</div>
+      <p class="tv-note">El mòbil i la TV han de ser a la mateixa Wi-Fi. Al mòbil, si surt un avís de seguretat, toca «Continua» o «Avançat → Continua».</p>
     </div>
+    <button id="btn-tv-back" class="btn" type="button">← Tornar a «Juga aquí»</button>
   </div>
 </section>
 
@@ -270,6 +270,22 @@
   </div>
 </div>
 
+<!-- ============ QR TV: el mòbil llegeix el codi de la TV ============ -->
+<div id="modal-qr" class="modal" hidden>
+  <div class="modal-card qr-scan-card" role="dialog" aria-modal="true" aria-labelledby="qr-scan-title">
+    <h2 id="qr-scan-title">🔳 QR TV</h2>
+    <p>Apunta la càmera al codi QR que surt a la televisió.</p>
+    <div class="qr-scan-box">
+      <video id="qr-video" playsinline muted autoplay></video>
+      <div class="qr-scan-frame" aria-hidden="true"></div>
+    </div>
+    <p class="panel-note" id="qr-scan-msg">Buscant el codi…</p>
+    <div class="panel-actions" style="justify-content:center">
+      <button id="btn-qr-close" class="btn" type="button">Tanca</button>
+    </div>
+  </div>
+</div>
+
 <!-- ============ PANTALLA DE CÀRREGA ============ -->
 <div id="loading" class="loading" hidden aria-live="polite">
   <div class="loading-box">
@@ -283,11 +299,13 @@
 <div id="air-cursor" class="air-cursor" hidden aria-hidden="true">
   <svg viewBox="0 0 100 100"><circle class="air-track" cx="50" cy="50" r="42"/><circle class="air-fill" cx="50" cy="50" r="42"/></svg>
   <span class="air-hand">🖐️</span>
+  <span class="air-label"></span>
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/qrcode.js"></script>
+<script src="vendor/jsQR.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

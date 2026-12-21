@@ -9,6 +9,7 @@ export default {
   tagline: 'Mou tot el cos quan et digui en Pop… i queda\'t quiet quan es congeli!',
   howto: 'Quan surti MOU-TE, belluga el cos per guanyar punts. Quan surti CONGELA\'T, no et moguis gens! Tens tres vides.',
   duration: 45,
+  frame: 'full',
   stars: [130, 260, 380],
   create(api) {
     const MOVE_T = 4.2, FREEZE_T = 3.8;

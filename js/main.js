@@ -20,11 +20,14 @@ const motion = new Motion(video);
 const pParticles = [new Particles(), new Particles()];
 const view = { w: 1, h: 1, dpr: 1 };
 
+// Durades que es poden triar a la guia previa. Es recorden en aquest aparell.
+const DURATIONS = [30, 45, 60];
+
 const state = {
   mode: 'solo', players: 1, screen: 'menu',
   room: null, tv: null, tvStatus: 'idle', tvInfo: null, tvAltT: null,
   stream: null,
-  gameDef: null, games: [], phase: 'idle', timer: 0, elapsed: 0,
+  gameDef: null, games: [], phase: 'idle', timer: 0, total: 45, elapsed: 0,
   scores: [0, 0], livesArr: [Infinity, Infinity], maxLivesArr: [0, 0],
   over: [false, false], objectives: ['', ''],
   last: 0, cdT: 0, cdLast: 99,
@@ -139,9 +142,10 @@ function buildMenu() {
     btn.className = 'game-card' + (g.duoOnly ? ' duo-card' : '');
     btn.style.setProperty('--accent', g.color);
     btn.style.setProperty('--i', String(i));
+    const secs = durSecs();
     const meta = g.duoOnly
-      ? `<span>⏱ ${g.duration} s</span><span class="card-duo">👥 2J</span>`
-      : `<span>⏱ ${g.duration} s</span><span class="card-best">${best ? '🏆 ' + best : '🆕 Sense rècord'}</span>`;
+      ? `<span>⏱ ${secs} s</span><span class="card-duo">👥 2J</span>`
+      : `<span>⏱ ${secs} s</span><span class="card-best">${best ? '🏆 ' + best : '🆕 Sense rècord'}</span>`;
     btn.innerHTML = `<div class="card-icon">${g.emoji}</div><h3>${g.title}</h3><p>${g.tagline}</p>` +
       `<div class="card-meta">${meta}</div>` + (i < 9 ? `<kbd>${i + 1}</kbd>` : '');
     btn.addEventListener('click', () => { wakeAudio(); openBrief(g); });
@@ -546,7 +550,7 @@ function frame(ts) {
       if (state.phase === 'playing') {
         if (state.slot.every((s) => state.over[s])) runEnded();
         else if (state.timer <= 0) runEnded();
-        else updateTimerBar(clamp(state.timer / state.gameDef.duration, 0, 1) * 100);
+        else updateTimerBar(clamp(state.timer / (state.total || state.gameDef.duration), 0, 1) * 100);
       }
     }
   }
@@ -631,7 +635,8 @@ function beginTurn(def, idx) {
   state.over = [false, false];
   state.livesArr = [Infinity, Infinity]; state.maxLivesArr = [0, 0];
   state.objectives = ['', ''];
-  state.timer = def.duration; state.elapsed = 0;
+  state.total = durSecs();
+  state.timer = state.total; state.elapsed = 0;
   state.phase = 'countdown'; state.cdT = 3.2; state.cdLast = 99;
   $('#hud-score').textContent = String(Math.floor(state.scores[0]));
   $('#hud-score2').textContent = String(Math.floor(state.scores[1]));
@@ -698,7 +703,8 @@ async function startGame(def) {
   state.turnIndex = 0;
   state.slot = two && !turns ? [0, 1] : [0];
   state.duo = two ? { pull: [0, 0] } : null;
-  state.scores = [0, 0]; state.timer = def.duration; state.elapsed = 0;
+  state.total = durSecs();
+  state.scores = [0, 0]; state.timer = state.total; state.elapsed = 0;
   state.over = [false, false];
   state.livesArr = [Infinity, Infinity]; state.maxLivesArr = [0, 0];
   state.objectives = ['', ''];
@@ -1405,11 +1411,11 @@ function briefSteps(def, two) {
       ? 'Per torns: primer juga ' + duoLabel(0) + ' amb tota la pantalla i després ' + duoLabel(1) + '. Canvieu de lloc quan acabi el primer torn.'
       : 'Mode 2 jugadors: el J1 juga a la meitat esquerra i el J2 a la dreta. Cada un es mou a la seva meitat.');
     steps.push(turns
-      ? 'Cada torn dura ' + def.duration + ' segons. Guanya qui faci més punts!' +
+      ? 'Cada torn dura ' + durSecs() + ' segons. Guanya qui faci més punts!' +
         (def.duoOnly ? ' Aquest joc de duel va sempre a pantalla partida, amb els dos alhora.' : '')
-      : 'Teniu ' + def.duration + ' segons. Guanya qui faci més punts!');
+      : 'Teniu ' + durSecs() + ' segons. Guanya qui faci més punts!');
   } else {
-    steps.push('Tens ' + def.duration + ' segons. Mou el cos, les mans o el cap per tocar les coses de la pantalla.');
+    steps.push('Tens ' + durSecs() + ' segons. Mou el cos, les mans o el cap per tocar les coses de la pantalla.');
     steps.push('Quan surti el 3, 2, 1… ja pots començar a moure\'t!');
   }
   steps.push('Prem el botó groc «Comença el joc!» quan estiguis a punt.');
@@ -1424,7 +1430,7 @@ function fillBrief(def) {
   $('#brief-title').textContent = def.title;
   $('#brief-tagline').textContent = def.tagline;
   const turns = two && state.duoLayout === 'turns' && !def.duoOnly;
-  $('#brief-time').textContent = '⏱ ' + (turns ? def.duration + ' s cadascú' : def.duration + ' s');
+  $('#brief-time').textContent = '⏱ ' + (turns ? durSecs() + ' s cadascú' : durSecs() + ' s');
   $('#brief-mode').textContent = two
     ? (turns ? '👥 2 jugadors · per torns' : '👥 2 jugadors · pantalla partida')
     : '👤 1 jugador';
@@ -1454,6 +1460,7 @@ function fillBrief(def) {
   showDuoProfiles();
   const sb = $('#brief-steps-scroll');
   if (sb) sb.scrollTop = 0;
+  updateDurUI();
   requestAnimationFrame(updateScrollButtons);
   briefSeen[0] = false; briefSeen[1] = false;
   const dot = $('#brief-live-dot'); if (dot) dot.classList.remove('ok');
@@ -1598,9 +1605,39 @@ $('#btn-turn-exit').addEventListener('click', () => {
   quitGame();
 });
 
+/* Durada del joc: 30, 45 o 60 segons. Es recorda en aquest aparell. */
+function durSecs() {
+  return DURATIONS.includes(settings.duration) ? settings.duration : 45;
+}
+function updateDurUI() {
+  setTabs('.dur-btn', (b) => Number(b.dataset.sec) === durSecs());
+}
+$$('.dur-btn').forEach((b) => b.addEventListener('click', () => {
+  const secs = Number(b.dataset.sec);
+  if (!DURATIONS.includes(secs)) return;
+  wakeAudio(); sfx.click();
+  settings.duration = secs;
+  try { localStorage.setItem('poptoy.duration', String(secs)); } catch (e) { /* ignore */ }
+  updateDurUI();
+  if (state.gameDef) {
+    const two = state.players === 2;
+    const turns = two && state.duoLayout === 'turns' && !state.gameDef.duoOnly;
+    $('#brief-time').textContent = '⏱ ' + (turns ? secs + ' s cadascú' : secs + ' s');
+    $('#brief-steps').innerHTML = briefSteps(state.gameDef, two).map((s) => `<li>${s}</li>`).join('');
+    const sb = $('#brief-steps-scroll');
+    if (sb) sb.scrollTop = 0;
+    updateScrollButtons();
+  }
+}));
+
 /* Sensibilitat */
-const settings = { sens: 1 };
+const settings = { sens: 1, duration: 45 };
 try { settings.sens = clamp(parseFloat(localStorage.getItem('poptoy.sens') || '1') || 1, 0.6, 1.6); } catch (e) { /* ignore */ }
+try {
+  const d = Number(localStorage.getItem('poptoy.duration'));
+  if (DURATIONS.includes(d)) settings.duration = d;
+} catch (e) { /* ignore */ }
+updateDurUI();
 const sensEl = $('#sens');
 sensEl.value = String(settings.sens);
 function updSensLabel() { $('#sens-label').textContent = settings.sens < 0.85 ? 'Baixa' : settings.sens > 1.2 ? 'Alta' : 'Normal'; }

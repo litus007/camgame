@@ -456,6 +456,16 @@ a.btn { display: inline-block; text-decoration: none; text-align: center; }
 }
 .brief-check.ok { background: rgba(46, 204, 113, .2); border-color: rgba(94, 224, 138, .7); color: #b8ffd2; }
 .brief-tip { margin: 0; font-size: 13.5px; line-height: 1.4; color: #a9d4f5; }
+/* ---------- Selector de durada del joc (a la guia previa) ---------- */
+.brief-duration { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: clamp(10px, 1.6vw, 18px); }
+.dur-label { font-weight: 900; font-size: 14px; color: #ffe98a; }
+.dur-btn {
+  border: 2px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .08); color: #fff;
+  font-weight: 800; font-size: 14px; padding: 6px 16px; border-radius: 999px; cursor: pointer; transition: background .15s;
+}
+.dur-btn:hover { background: rgba(255, 255, 255, .16); }
+.dur-btn.active { background: var(--yellow); color: var(--ink); border-color: transparent; }
+
 .brief-actions { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: clamp(12px, 2vw, 22px); }
 .btn-start { font-size: clamp(18px, 2.3vw, 25px); padding: 15px 32px; animation: startPulse 1.35s ease-in-out infinite; position: relative; }
 .btn-start::after {
@@ -804,6 +814,9 @@ button.air-target { outline: 4px solid var(--yellow); outline-offset: 3px; box-s
   .duo-pick h4 { font-size: 12px; margin-bottom: 4px; }
   .pick-chip { font-size: 11.5px; padding: 3px 9px 3px 3px; }
   .pick-chip img, .pick-chip svg { width: 22px; height: 22px; }
+  .brief-duration { margin-top: 6px; gap: 5px; }
+  .dur-label { font-size: 11.5px; }
+  .dur-btn { font-size: 11.5px; padding: 3px 10px; }
   .brief-actions { margin-top: 7px; gap: 7px; }
   .brief-actions .btn { font-size: 13px; padding: 8px 12px; }
   .btn-start { font-size: 16px; padding: 9px 16px; }

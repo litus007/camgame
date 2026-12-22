@@ -11,6 +11,8 @@ android/.idea/
 android/*.iml
 *.apk
 *.aab
+# L'APK que es publica per descarregar des de la web si que es guarda.
+!download/*.apk
 
 # Sistema
 .DS_Store

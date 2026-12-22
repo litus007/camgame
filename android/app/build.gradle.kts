@@ -7,7 +7,7 @@ plugins {
 val syncWebAssets by tasks.registering(Copy::class) {
     val repoRoot = rootProject.projectDir.parentFile
     from(repoRoot) {
-        include("index.html", "camera.html", "manifest.webmanifest", "css/**", "js/**", "vendor/**", "icons/**", "art/*.webp", "art/*.jpg")
+        include("index.html", "camera.html", "descarrega.html", "manifest.webmanifest", "css/**", "js/**", "vendor/**", "icons/**", "art/*.webp", "art/*.jpg")
     }
     into(layout.projectDirectory.dir("src/main/assets/www"))
 }

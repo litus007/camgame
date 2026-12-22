@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#062a4a">
+<title>Descarrega l'app de PopToy — Google TV</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="bg-bubbles" aria-hidden="true"></div>
+
+<section class="screen active" id="screen-download">
+  <div class="panel-wrap">
+    <div class="panel-card">
+      <h2>⬇️ L'app de PopToy per a la TV</h2>
+      <p class="panel-lead">Amb l'app, la TV funciona tota sola: porta el joc a dins i el mòbil només s'hi ha de connectar per la Wi-Fi. No cal cap ordinador.</p>
+
+      <p><a class="btn primary btn-download" href="download/PopToy-TV.apk" download>⬇️ Descarrega l'APK (Android)</a></p>
+
+      <h3>Com s'instal·la a la Google TV</h3>
+      <ol class="download-steps">
+        <li>Descarrega l'APK en un ordinador o en un mòbil Android.</li>
+        <li>A la TV, activa «Fonts desconegudes» o «Instal·lar apps desconegudes» per a l'app que faràs servir (per exemple un gestor de fitxers).</li>
+        <li>Passa el fitxer a la TV amb una memòria USB i obre'l amb un instal·lador de fitxers, o envia'l per la xarxa local.</li>
+        <li>Si tens el depurament ADB activat: <code>adb connect IP-DE-LA-TV:5555</code> i <code>adb install PopToy-TV.apk</code>.</li>
+        <li>Obre PopToy a la TV. Surt un codi QR; al mòbil, obre aquesta web, prem «QR TV» i apunta al codi.</li>
+      </ol>
+
+      <h3>Vols jugar ara mateix, sense instal·lar res?</h3>
+      <p class="panel-lead">Torna al joc i tria «Juga aquí»: la càmera d'aquest aparell fa de mirall i ja pots jugar. També pots fer servir el ratolí o el dit si no hi ha càmera.</p>
+
+      <div class="panel-actions">
+        <a class="btn" href="index.html">← Torna al joc</a>
+        <a class="btn" href="https://github.com/litus007/camgame" rel="noopener">Codi al GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Les bafarades de fons, igual que al joc.
+  (function () {
+    var box = document.getElementById('bg-bubbles');
+    if (!box) return;
+    for (var i = 0; i < 14; i++) {
+      var b = document.createElement('span');
+      var sz = 10 + Math.random() * 36;
+      b.style.left = (Math.random() * 100) + '%';
+      b.style.width = b.style.height = sz.toFixed(0) + 'px';
+      b.style.animationDuration = (10 + Math.random() * 14).toFixed(1) + 's';
+      b.style.animationDelay = (-Math.random() * 22).toFixed(1) + 's';
+      box.appendChild(b);
+    }
+  })();
+</script>
+</body>
+</html>

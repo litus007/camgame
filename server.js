@@ -5,6 +5,7 @@ const https = require('node:https');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = __dirname;
@@ -12,6 +13,10 @@ let PORT = Number(process.env.PORT) || 3000;
 const CERT_DIR = path.join(ROOT, 'certs');
 const POLL_HOLD = 12000;
 const PEER_TTL = 30000;
+
+// Text que es pot comprimir i quins fitxers es poden tornar a validar amb ETag.
+const COMPRESS_EXT = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg', '.txt']);
+const gzCache = new Map();
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -156,6 +161,8 @@ function handleLeave(req, res, url) {
 }
 
 /* ---------- Estatics ---------- */
+// Gzip la primera vegada i despres es guarda a memoria. Els fitxers porten ETag:
+// si no canvien, el navegador rep un 304 molt mes rapid que tornar-los a baixar.
 function serveStatic(req, res, pathname) {
   let rel;
   try { rel = decodeURIComponent(pathname); } catch (e) { rel = pathname; }
@@ -168,13 +175,42 @@ function serveStatic(req, res, pathname) {
       res.end('No trobat');
       return;
     }
-    res.writeHead(200, {
-      'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
-      'Cache-Control': 'no-store',
-      'Content-Length': st.size
+    const ext = path.extname(file).toLowerCase();
+    const etag = 'W/"' + st.size.toString(16) + '-' + Math.floor(st.mtimeMs).toString(16) + '"';
+    const headers = {
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Cache-Control': 'no-cache',
+      'ETag': etag,
+      'Last-Modified': st.mtime.toUTCString()
+    };
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); res.end(); return; }
+    if (req.method === 'HEAD') { headers['Content-Length'] = st.size; res.writeHead(200, headers); res.end(); return; }
+    const wantsGzip = COMPRESS_EXT.has(ext) && st.size > 1024 && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+    if (!wantsGzip) {
+      headers['Content-Length'] = st.size;
+      res.writeHead(200, headers);
+      fs.createReadStream(file).pipe(res);
+      return;
+    }
+    const key = file + '|' + etag;
+    const sendGz = (buf) => {
+      headers['Content-Encoding'] = 'gzip';
+      headers['Vary'] = 'Accept-Encoding';
+      headers['Content-Length'] = buf.length;
+      res.writeHead(200, headers);
+      res.end(buf);
+    };
+    const cached = gzCache.get(key);
+    if (cached) return sendGz(cached);
+    fs.readFile(file, (e2, data) => {
+      if (e2) { res.writeHead(500); res.end(); return; }
+      zlib.gzip(data, (e3, gz) => {
+        if (e3) { headers['Content-Length'] = data.length; res.writeHead(200, headers); res.end(data); return; }
+        if (gzCache.size > 80) gzCache.clear();
+        gzCache.set(key, gz);
+        sendGz(gz);
+      });
     });
-    if (req.method === 'HEAD') return res.end();
-    fs.createReadStream(file).pipe(res);
   });
 }
 

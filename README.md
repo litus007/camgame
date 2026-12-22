@@ -82,6 +82,33 @@ Notes:
 - Si la Wi-Fi té aïllament de clients (algunes xarxes de centres o hotels), els aparells no es veuran entre ells. Es pot fer servir un punt d'accés mòbil o una altra Wi-Fi.
 - La imatge no surt d'aquest espai: en mode sol no s'envia enlloc, i en mode TV va del mòbil a la TV directament per la xarxa local.
 
+## Publicar la web (Vercel)
+
+La web es pot penjar en un allotjament estàtic com Vercel. Allà **no hi ha el servidor de senyals**, així que el mode TV + mòbil no pot connectar els aparells: el botó avisa i et deixa jugar en «Juga aquí». Per jugar amb la TV cal l'app o el servidor de casa.
+
+Què cal pujar al repositori de Vercel (tot el que hi ha a l'arrel del projecte):
+
+- `index.html`, `camera.html`, `descarrega.html`, `manifest.webmanifest`, `vercel.json`
+- les carpetes `css/`, `js/`, `vendor/`, `icons/`, `art/`
+- la carpeta `download/` amb l'APK (`download/PopToy-TV.apk`)
+
+No calen `server.js`, `android/`, `certs/` ni `tools/`: són per a l'ordinador de casa. Vercel detecta sol que és una web estàtica; no hi ha cap `build` a fer.
+
+Passos:
+
+1. Puja aquests fitxers a GitHub (branca `main`).
+2. A Vercel: *Add New → Project*, tria el repositori i deixa **Framework Preset: Other**, sense comanda de build i amb la carpeta arrel com a *Root Directory*.
+3. *Deploy*. L'adreça surt al cap d'un moment (per exemple `poptoy.vercel.app`).
+4. Al mòbil, obre l'adreça: la càmera funciona perquè Vercel ja dona `https`.
+
+Cada vegada que canviïs l'APK, torna a copiar-lo a `download/PopToy-TV.apk` i puja'l.
+
+### Descarregar l'app des de la web
+
+El menú té el botó **«⬇️ App per a la TV»**, que obre `descarrega.html`. Allà hi ha el botó de descàrrega de l'APK i els passos per instal·lar-lo a la Google TV. El fitxer viu a `download/` i es pot canviar pel que surt de `./gradlew assembleDebug`.
+
+Dins de l'app de la TV aquest botó no surt: l'app obre la web com `/?app=1` i el joc amaga l'enllaç, perquè allà l'APK no hi és (el joc ja va a dins).
+
 ## App per a Google TV / Android TV (sense ordinador)
 
 A la carpeta `android/` hi ha una app nativa (Kotlin + WebView) per a Google TV. **L'app porta tot el necessari a dins**: la web de PopToy i un petit servidor HTTPS local que s'engega a la mateixa TV. Així, per jugar amb el mòbil com a càmera, només cal que la TV i el mòbil siguin a la mateixa Wi-Fi. No cal cap ordinador pel mig.
@@ -127,6 +154,10 @@ Abans de compilar, Gradle copia tot sol la web (`index.html`, `camera.html`, `cs
 server.js          Servidor local: fitxers estàtics + senyals (long-poll) per a WebRTC
 index.html         App principal (menú, TV, joc, resultats)
 camera.html        Pàgina del mòbil que fa de càmera
+descarrega.html    Pàgina per descarregar l'APK de la TV
+download/          L'APK publicat per descarregar des de la web
+vercel.json        Regles de caché per publicar a Vercel
+tools/             Retocs de material (per exemple el bàner de Google TV)
 css/               Estils
 js/main.js         Estat, bucle de joc, HUD, resultats, foto
 js/motion.js       Detecció de moviment (diferència entre fotogrames en una graella)

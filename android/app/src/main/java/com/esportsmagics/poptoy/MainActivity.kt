@@ -78,7 +78,19 @@ class MainActivity : Activity() {
 
         if (!hasCamera()) requestPermissions(arrayOf(Manifest.permission.CAMERA), 1)
 
-        web.loadUrl("https://127.0.0.1:$port/")
+        // Si Android ha tancat l'app en segon pla, es repren on era (menu, joc o QR).
+        val restored = savedInstanceState != null && web.restoreState(savedInstanceState) != null
+        if (!restored) loadStart()
+    }
+
+    /** La web sap que corre dins l'app pel parametre ?app=1 (amaga el boto de descarrega). */
+    private fun loadStart() {
+        web.loadUrl("https://127.0.0.1:$port/?app=1")
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (this::web.isInitialized) web.saveState(outState)
     }
 
     private fun hasCamera(): Boolean =
@@ -109,7 +121,7 @@ class MainActivity : Activity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         // La tecla MENU recarrega la pantalla d'inici (util si el mobil es queda penjat).
         if (keyCode == KeyEvent.KEYCODE_MENU && this::web.isInitialized) {
-            web.loadUrl("https://127.0.0.1:$port/")
+            loadStart()
             return true
         }
         return super.onKeyDown(keyCode, event)

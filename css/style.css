@@ -153,6 +153,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .chip-btn:hover { background: rgba(255,255,255,.14); }
 .chip-btn:active { transform: scale(.97); }
+/* El boto de descarregar l'app es un enllac, pero es veu com els altres botons. */
+a.chip-link { display: inline-block; text-decoration: none; color: #fff; line-height: 1.2; }
+
+/* ---------- Pantalla de descarrega de l'app ---------- */
+a.btn { display: inline-block; text-decoration: none; text-align: center; }
+.btn-download { font-size: clamp(17px, 2.2vw, 22px); padding: 14px 26px; }
+.download-steps { margin: 0 0 18px; padding-left: 22px; color: #e7f4ff; font-size: 15px; line-height: 1.55; }
+.download-steps li { margin-bottom: 7px; }
+.download-steps code { background: rgba(255,255,255,.12); padding: 1px 6px; border-radius: 6px; font-size: 13.5px; }
 
 /* ---------- Pantalla TV + mobil ---------- */
 #screen-tv { display: none; padding: clamp(14px, 3vw, 40px); background: radial-gradient(900px 500px at 20% 0%, #0f5b93 0%, transparent 60%); }

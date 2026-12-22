@@ -43,6 +43,11 @@ const isTvDevice = () => {
     || location.hostname === 'appassets.androidplatform.net';
 };
 
+/* Dins de l'app de la TV no hi ha cap APK per descarregar (el joc ja hi és):
+   el botó de descarrega no surt. L'app obre la pagina amb ?app=1. */
+const IS_APP = new URLSearchParams(location.search).get('app') === '1';
+if (IS_APP) { const a = $('#link-app'); if (a) a.remove(); }
+
 /* ---------- Utilitats UI ---------- */
 function showToast(msg, ms = 3200) {
   const el = $('#toast');
@@ -160,8 +165,16 @@ function buildMenu() {
   }
 }
 
+/* Els botons que fan de pestanya diuen tambe quin esta triat als lectors de pantalla. */
+function setTabs(sel, isActive) {
+  $$(sel).forEach((b) => {
+    b.classList.toggle('active', isActive(b));
+    b.setAttribute('aria-selected', isActive(b) ? 'true' : 'false');
+  });
+}
+
 function updateModeUI() {
-  $$('.mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
+  setTabs('.mode-btn', (b) => b.dataset.mode === state.mode);
   const hint = $('#mode-hint');
   if (state.mode === 'solo') {
     hint.textContent = 'La càmera del dispositiu s\'activarà quan triïs un joc. Posa\'t davant la pantalla i mou-te!';
@@ -174,11 +187,11 @@ function updateModeUI() {
 
 function updatePlayersUI() {
   const two = state.players === 2;
-  $$('.player-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.players) === state.players));
+  setTabs('.player-btn', (b) => Number(b.dataset.players) === state.players);
   const layout = $('#duo-layout');
   if (layout) {
     layout.hidden = !two;
-    $$('.layout-btn').forEach((b) => b.classList.toggle('active', b.dataset.layout === state.duoLayout));
+    setTabs('.layout-btn', (b) => b.dataset.layout === state.duoLayout);
   }
   const hint = $('#players-hint');
   if (hint) {
@@ -190,6 +203,11 @@ function updatePlayersUI() {
 }
 
 /* ---------- Puntuacions i vides ---------- */
+function updateTimerBar(pct) {
+  $('#hud-timer-fill').style.width = pct + '%';
+  const bar = $('#hud-timer');
+  if (bar) bar.setAttribute('aria-valuenow', String(Math.round(pct)));
+}
 function updateScores() {
   // Nomes toca el DOM si el numero ha canviat (els jocs poden sumar cada frame).
   const el1 = $('#hud-score');
@@ -248,10 +266,25 @@ function stopLocalCamera() {
 }
 
 /* ---------- Mode TV + mobil ---------- */
+// La web tambe es pot publicar en un allotjament estatic (Vercel, GitHub Pages).
+// Alla no hi ha el servidor de senyals, aixi que el mode TV no pot funcionar.
+let localServerOk = null;
+async function hasLocalServer() {
+  if (localServerOk !== null) return localServerOk;
+  try {
+    const r = await fetch('/api/info', { cache: 'no-store' });
+    localServerOk = r.ok;
+  } catch (e) { localServerOk = false; }
+  return localServerOk;
+}
 async function switchToTv() {
   if (state.mode === 'tv') return;
   if (location.hostname === 'appassets.androidplatform.net') {
     showToast('Des de l\'app de la TV: prem la tecla MENU del comandament i escriu l\'adreca del servidor de casa per jugar amb el mòbil.', 6000);
+    return;
+  }
+  if (!(await hasLocalServer())) {
+    showToast('En aquesta web el mode TV no pot connectar el mòbil. Per jugar amb la TV, descarrega l\'app o engega el servidor de casa.', 6500);
     return;
   }
   stopLocalCamera();
@@ -479,6 +512,8 @@ function slotOf(i) { return state.slot[i] == null ? i : state.slot[i]; }
 
 function frame(ts) {
   requestAnimationFrame(frame);
+  // Amb la pestanya o l'app en segon pla no es calcula res.
+  if (document.hidden) { state.last = ts; return; }
   if (state.screen !== 'game' || state.games.length === 0) { state.last = ts; return; }
   const dt = clamp((ts - state.last) / 1000, 0, 0.05);
   state.last = ts;
@@ -511,7 +546,7 @@ function frame(ts) {
       if (state.phase === 'playing') {
         if (state.slot.every((s) => state.over[s])) runEnded();
         else if (state.timer <= 0) runEnded();
-        else $('#hud-timer-fill').style.width = (clamp(state.timer / state.gameDef.duration, 0, 1) * 100) + '%';
+        else updateTimerBar(clamp(state.timer / state.gameDef.duration, 0, 1) * 100);
       }
     }
   }
@@ -1083,7 +1118,9 @@ const hasVision = () => (state.mode === 'tv' ? state.tvStatus === 'live' : !!vid
 
 function updateAirBtn() {
   const b = $('#btn-air');
-  if (b) b.textContent = air.on ? '🖐️ Mà virtual activada' : '🖐️ Mà virtual apagada';
+  if (!b) return;
+  b.textContent = air.on ? '🖐️ Mà virtual activada' : '🖐️ Mà virtual apagada';
+  b.setAttribute('aria-pressed', air.on ? 'true' : 'false');
 }
 function clearAirTarget() {
   if (air.target) air.target.classList.remove('air-target');
@@ -1188,7 +1225,7 @@ function airTick(dt) {
 }
 function airLoop(ts) {
   requestAnimationFrame(airLoop);
-  if (!air.on) return;
+  if (!air.on || document.hidden) return;
   const s = state.screen;
   if (!airAllowed(s)) { air.last = ts; airTick(0); return; }
   const dt = clamp((ts - (air.last || ts)) / 1000, 0, 0.05);
@@ -1576,7 +1613,11 @@ sensEl.addEventListener('input', () => {
 });
 
 /* Efectes de so */
-function updateSoundBtn() { $('#btn-sound').textContent = sfx.muted ? '🔇 Efectes apagats' : '🔊 Efectes activats'; }
+function updateSoundBtn() {
+  const b = $('#btn-sound');
+  b.textContent = sfx.muted ? '🔇 Efectes apagats' : '🔊 Efectes activats';
+  b.setAttribute('aria-pressed', sfx.muted ? 'false' : 'true');
+}
 updateSoundBtn();
 $('#btn-sound').addEventListener('click', () => {
   wakeAudio();
@@ -1589,7 +1630,10 @@ $('#btn-sound').addEventListener('click', () => {
 /* Música ambiental */
 function updateMusicBtn() {
   const b = $('#btn-music');
-  if (b) b.textContent = music.enabled ? '🎵 Música activada' : '🔇 Música apagada';
+  if (b) {
+    b.textContent = music.enabled ? '🎵 Música activada' : '🔇 Música apagada';
+    b.setAttribute('aria-pressed', music.enabled ? 'true' : 'false');
+  }
 }
 updateMusicBtn();
 const mvol = $('#music-vol');
@@ -1755,6 +1799,20 @@ window.addEventListener('keydown', (e) => {
   if (state.screen === 'game' && state.phase === 'playing') return;
   if (moveFocus(d[0], d[1])) e.preventDefault();
 });
+// Dins d'una finestra emergent (ajuda, QR), el Tabulador no en surt mai.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return;
+  const mh = $('#modal-help'), mq = $('#modal-qr');
+  const open = (mh && !mh.hidden) ? mh : (mq && !mq.hidden) ? mq : null;
+  if (!open) return;
+  const list = focusables();
+  if (!list.length) return;
+  const first = list[0], last = list[list.length - 1];
+  const inside = open.contains(document.activeElement);
+  if (e.shiftKey && (document.activeElement === first || !inside)) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && (document.activeElement === last || !inside)) { e.preventDefault(); first.focus(); }
+});
+
 // Si el focus canvia (ratoli, ma virtual, Tabulador), l'element queda sempre a la vista.
 document.addEventListener('focusin', (e) => {
   const el = e.target;

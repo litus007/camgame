@@ -64,6 +64,7 @@
       <button id="btn-sound" class="chip-btn" type="button">🔊 Efectes activats</button>
       <button id="btn-air" class="chip-btn" type="button">🖐️ Mà virtual apagada</button>
       <button id="btn-help" class="chip-btn" type="button">❓ Com es juga</button>
+      <a id="link-app" class="chip-btn chip-link" href="descarrega.html">⬇️ App per a la TV</a>
     </footer>
   </div>
 </section>
@@ -143,15 +144,15 @@
   <canvas id="overlay" aria-hidden="true"></canvas>
 
   <div id="hud" class="hud">
-    <div class="hud-timer"><div id="hud-timer-fill"></div></div>
+    <div class="hud-timer" id="hud-timer" role="progressbar" aria-label="Temps de joc" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div id="hud-timer-fill"></div></div>
     <div class="hud-row">
       <div class="hud-side hud-p1">
-        <div class="hud-pill hud-score"><span class="hud-label" id="hud-score-label">Punts</span><strong id="hud-score">0</strong></div>
+        <div class="hud-pill hud-score"><span class="hud-label" id="hud-score-label">Punts</span><strong id="hud-score" aria-live="polite">0</strong></div>
         <div class="hud-pill hud-lives" id="hud-lives" hidden></div>
       </div>
       <div class="hud-objective" id="hud-objective"></div>
       <div class="hud-side hud-p2" id="hud-p2" hidden>
-        <div class="hud-pill hud-score"><span class="hud-label" id="hud-score-label2">J2</span><strong id="hud-score2">0</strong></div>
+        <div class="hud-pill hud-score"><span class="hud-label" id="hud-score-label2">J2</span><strong id="hud-score2" aria-live="polite">0</strong></div>
         <div class="hud-pill hud-lives" id="hud-lives2" hidden></div>
       </div>
       <div class="hud-right">

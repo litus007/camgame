@@ -1069,6 +1069,8 @@ function showDuoProfiles() {
 
 /* ---------- Mà virtual: prémer botons amb la càmera ---------- */
 const AIR_SCREENS = ['menu', 'brief', 'results', 'profile', 'ranking', 'tv'];
+const turnCardOpen = () => { const c = $('#turn-card'); return !!(c && !c.hidden); };
+const airAllowed = (s) => AIR_SCREENS.includes(s) || (s === 'game' && turnCardOpen());
 const AIR_NEED = 0.9;      // segons amb la mà quieta sobre un botó per prémer
 const AIR_CATCH = 0.45;    // segons amb la mà sobre el cursor per atrapar-lo
 const AIR_LOST = 2.6;      // segons sense veure la mà abans de reiniciar el cursor
@@ -1124,7 +1126,7 @@ function airTick(dt) {
   air.cool = Math.max(0, air.cool - dt);
   const el = $('#air-cursor');
   if (!el) return;
-  if (!air.on || !AIR_SCREENS.includes(state.screen) || !hasVision()) {
+  if (!air.on || !airAllowed(state.screen) || !hasVision()) {
     clearAirTarget();
     el.hidden = true;
     air.held = false;
@@ -1164,7 +1166,7 @@ function airTick(dt) {
   placeCursor(air.x, air.y, false);
   const under = document.elementFromPoint(air.x, air.y);
   const btn = under && under.closest ? under.closest('button') : null;
-  if (air.lock && !document.contains(air.lock)) air.lock = null;
+  if (air.lock && (!document.contains(air.lock) || !air.lock.offsetParent || btn !== air.lock)) air.lock = null;
   const usable = btn && !btn.disabled && !btn.classList.contains('hud-quit') && btn !== air.lock ? btn : null;
   if (usable !== air.target) {
     if (air.target) air.target.classList.remove('air-target');
@@ -1188,10 +1190,11 @@ function airLoop(ts) {
   requestAnimationFrame(airLoop);
   if (!air.on) return;
   const s = state.screen;
-  if (!AIR_SCREENS.includes(s)) { air.last = ts; return; }
+  if (!airAllowed(s)) { air.last = ts; airTick(0); return; }
   const dt = clamp((ts - (air.last || ts)) / 1000, 0, 0.05);
   air.last = ts;
-  if (air.screen !== s) { air.screen = s; air.cool = 1.6; parkCursor(); }
+  const key = s + (turnCardOpen() ? ':turn' : '');
+  if (air.screen !== key) { air.screen = key; air.cool = 1.6; parkCursor(); }
   if (s !== 'brief') motion.update(dt);
   airTick(dt);
 }
@@ -1313,6 +1316,29 @@ async function withLoading(text, minMs, task) {
   return res;
 }
 
+/* ---------- Caixes de text amb botons amunt i avall (per ma virtual o comandament) ---------- */
+function updateScrollButtons() {
+  $$('.scroll-btn').forEach((b) => {
+    const box = $('#' + b.dataset.scroll);
+    if (!box) return;
+    const max = Math.max(0, box.scrollHeight - box.clientHeight);
+    const y = box.scrollTop;
+    b.disabled = max < 6 || (Number(b.dataset.dir) < 0 ? y <= 1 : y >= max - 1);
+  });
+}
+$$('.scroll-btn').forEach((b) => b.addEventListener('click', () => {
+  const box = $('#' + b.dataset.scroll);
+  if (!box) return;
+  sfx.click();
+  const dir = Number(b.dataset.dir) < 0 ? -1 : 1;
+  const max = Math.max(0, box.scrollHeight - box.clientHeight);
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  box.scrollTo({ top: clamp(box.scrollTop + dir * Math.max(56, box.clientHeight * 0.65), 0, max), behavior: reduce ? 'auto' : 'smooth' });
+}));
+const stepsScroll = $('#brief-steps-scroll');
+if (stepsScroll) stepsScroll.addEventListener('scroll', updateScrollButtons, { passive: true });
+window.addEventListener('resize', updateScrollButtons);
+
 /* ---------- Guia previa (pantalla abans de jugar) ---------- */
 const briefSeen = [false, false];
 let briefRaf = 0, briefLiveT = 0;
@@ -1389,6 +1415,9 @@ function fillBrief(def) {
     ? '<span class="brief-check" id="brief-check-0">J1 · esperant…</span><span class="brief-check" id="brief-check-1">J2 · esperant…</span>'
     : '<span class="brief-check" id="brief-check-0">Càmera: esperant moviment…</span>';
   showDuoProfiles();
+  const sb = $('#brief-steps-scroll');
+  if (sb) sb.scrollTop = 0;
+  requestAnimationFrame(updateScrollButtons);
   briefSeen[0] = false; briefSeen[1] = false;
   const dot = $('#brief-live-dot'); if (dot) dot.classList.remove('ok');
   const txt = $('#brief-live-text'); if (txt) txt.textContent = 'Comprovant la càmera…';
@@ -1527,6 +1556,10 @@ $('#btn-turn-go').addEventListener('click', () => {
   sfx.click();
   if (state.gameDef) beginTurn(state.gameDef, 1);
 });
+$('#btn-turn-exit').addEventListener('click', () => {
+  sfx.click();
+  quitGame();
+});
 
 /* Sensibilitat */
 const settings = { sens: 1 };
@@ -1571,7 +1604,11 @@ $('#btn-music').addEventListener('click', () => {
 });
 
 /* Ajuda */
-$('#btn-help').addEventListener('click', () => { $('#modal-help').hidden = false; });
+$('#btn-help').addEventListener('click', () => {
+  $('#modal-help').hidden = false;
+  const b = $('#btn-help-close');
+  if (b) setTimeout(() => b.focus({ preventScroll: true }), 40);
+});
 $('#btn-help-close').addEventListener('click', () => { $('#modal-help').hidden = true; });
 $('#modal-help').addEventListener('click', (e) => { if (e.target.id === 'modal-help') $('#modal-help').hidden = true; });
 
@@ -1666,6 +1703,64 @@ window.addEventListener('pointerdown', (e) => {
   if (e.target && e.target.closest && e.target.closest('button')) return;
   motion.pulse(e.clientX, e.clientY, 1, e.pointerType === 'mouse' ? 56 : 64);
 }, { passive: true });
+
+/* ---------- Fletxes del comandament: moure el focus sense haver de fer scroll ---------- */
+const FOCUS_SEL = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function focusScope() {
+  const mh = $('#modal-help'), mq = $('#modal-qr');
+  if (mh && !mh.hidden) return mh;
+  if (mq && !mq.hidden) return mq;
+  return $('.screen.active');
+}
+function focusables() {
+  const scope = focusScope();
+  if (!scope) return [];
+  return $$(FOCUS_SEL, scope).filter((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return false;
+    const cs = getComputedStyle(el);
+    return cs.visibility !== 'hidden' && cs.display !== 'none';
+  });
+}
+function moveFocus(dx, dy) {
+  const list = focusables();
+  if (!list.length) return false;
+  const cur = list.includes(document.activeElement) ? document.activeElement : null;
+  if (!cur) { list[0].focus({ preventScroll: true }); return true; }
+  const r0 = cur.getBoundingClientRect();
+  const cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+  let best = null, bestScore = Infinity;
+  for (const el of list) {
+    if (el === cur) continue;
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const ox = x - cx, oy = y - cy;
+    const primary = dx ? ox * dx : oy * dy;
+    const perp = dx ? Math.abs(oy) : Math.abs(ox);
+    if (primary < 4 || perp > primary * 2.2 + 220) continue;
+    const score = primary + perp * 2.2;
+    if (score < bestScore) { bestScore = score; best = el; }
+  }
+  if (!best) return false;
+  best.focus({ preventScroll: true });
+  best.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  return true;
+}
+window.addEventListener('keydown', (e) => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+  const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+  if (!d) return;
+  const a = document.activeElement;
+  if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return;
+  if (state.screen === 'game' && state.phase === 'playing') return;
+  if (moveFocus(d[0], d[1])) e.preventDefault();
+});
+// Si el focus canvia (ratoli, ma virtual, Tabulador), l'element queda sempre a la vista.
+document.addEventListener('focusin', (e) => {
+  const el = e.target;
+  if (!el || !el.matches || !el.matches(FOCUS_SEL)) return;
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+});
 
 window.addEventListener('keydown', (e) => {
   wakeAudio();

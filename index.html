@@ -101,9 +101,19 @@
       </div>
       <div class="brief-grid">
         <div class="brief-col">
-          <h3>👀 Com es juga</h3>
           <div class="brief-demo" id="brief-demo"></div>
-          <ul class="brief-steps" id="brief-steps"></ul>
+          <div class="scroll-box">
+            <div class="scroll-head">
+              <h3>👀 Com es juga</h3>
+              <div class="scroll-ctl">
+                <button class="scroll-btn" type="button" data-scroll="brief-steps-scroll" data-dir="-1" aria-label="Explicació cap amunt" title="Amunt">▲</button>
+                <button class="scroll-btn" type="button" data-scroll="brief-steps-scroll" data-dir="1" aria-label="Explicació cap avall" title="Avall">▼</button>
+              </div>
+            </div>
+            <div class="brief-steps-scroll" id="brief-steps-scroll">
+              <ul class="brief-steps" id="brief-steps"></ul>
+            </div>
+          </div>
         </div>
         <div class="brief-col">
           <h3>📍 On t'has de posar</h3>
@@ -166,7 +176,10 @@
       <h3 id="turn-title">Torn 1 acabat!</h3>
       <p id="turn-score" class="turn-score"></p>
       <p id="turn-next" class="turn-next"></p>
-      <button id="btn-turn-go" class="btn primary btn-start" type="button">▶ Comença el torn 2</button>
+      <div class="turn-actions">
+        <button id="btn-turn-go" class="btn primary btn-start" type="button">▶ Comença el torn 2</button>
+        <button id="btn-turn-exit" class="btn turn-exit" type="button">✕ Tornar al menú</button>
+      </div>
     </div>
   </div>
 
@@ -272,7 +285,7 @@
     <h3>💡 Consells</h3>
     <ul>
       <li>Per tocar un objecte, mantén la mà (o el cap) sobre seu un instant: un anell es va omplint fins que es confirma el toc.</li>
-      <li>Amb la <strong>mà virtual</strong>, a les pantalles de menú i resultats surt un cursor que segueix la teva mà. Mantén la mà quieta sobre un botó una mica més d'un segon i el botó es prem sol. Comença apagada: activa-la amb el botó «Mà virtual» del menú perquè no es premi res sense voler.</li>
+      <li>Amb la <strong>mà virtual</strong>, a les pantalles de menú, guia, resultats, perfil i rànquing surt un cursor que segueix la teva mà. Mantén la mà quieta sobre un botó una mica més d'un segon i el botó es prem sol. A la guia, els botons ▲ i ▼ fan pujar i baixar les explicacions. Comença apagada: activa-la amb el botó «Mà virtual» del menú perquè no es premi res sense voler.</li>
       <li>Si no tens càmera, pots jugar movent el ratolí o el dit per la pantalla.</li>
       <li>Al menú pots crear el teu perfil amb una foto. Els teus millors punts surten al rànquing local, que es desa en aquest mateix aparell.</li>
       <li>La sensibilitat es pot canviar al menú.</li>

@@ -27,9 +27,9 @@ La teva imatge de la càmera surt a la pantalla (com un mirall) i els jocs detec
 - **Menú per fases**: el perfil és a dalt a l'esquerra i el rànquing a dalt a la dreta. Els jocs surten agrupats en fases (Escalfament, Acció i Repte), i amb dues persones apareix una quarta fase, «Duel a dos», amb els jocs que només es poden jugar de dos. També es pot triar amb les tecles 1–9.
 - **Perfil amb foto**: al menú, «Perfil» obre una pantalla per escriure el nom i fer-se una foto amb la càmera (o quedar-se amb l'avatar d'en Pop). Es poden tenir fins a 12 perfils i canviar-ne el nom o esborrar-los. Les fotos es fan petites (256×256) i no surten mai de l'aparell.
 - **Perfils en 2 jugadors**: a la guia prèvia, cada jugador tria el seu perfil (J1 i J2). Els punts dels dos entren al rànquing amb el seu nom i la seva foto, i els resultats mostren els noms i si han fet rècord.
-- **Mà virtual**: amb la càmera encesa, a les pantalles de menú, guia, resultats, perfil i rànquing surt un cursor quiet en un lloc fix. Posa la mà a sobre per atrapar-lo; aleshores et segueix i pots mantenir-la sobre un botó una mica més d'un segon per prémer'l. Si perds la mà uns segons, el cursor torna al seu lloc i espera que el tornis a atrapar. Comença apagada i només s'activa amb el botó «Mà virtual» del menú.
+- **Mà virtual**: amb la càmera encesa, a les pantalles de menú, guia, resultats, perfil, rànquing i la targeta de canvi de torn surt un cursor quiet en un lloc fix. Posa la mà a sobre per atrapar-lo; aleshores et segueix i pots mantenir-la sobre un botó una mica més d'un segon per prémer'l. Si perds la mà uns segons, el cursor torna al seu lloc i espera que el tornis a atrapar. Comença apagada i només s'activa amb el botó «Mà virtual» del menú.
 - **Rànquing local**: «Rànquing» mostra els 10 millors d'aquest aparell, amb foto i nom. Es pot veure el total de tots els jocs o els millors punts d'un joc concret. Els punts d'1 jugador entren al rànquing del perfil actiu; els de 2 jugadors es queden a la pantalla de resultats.
-- **Guia abans de cada joc**: en triar un joc s'obre una pantalla prèvia amb una il·lustració de com es juga, els passos, la durada i una **guia de posició** dins d'un marc de càmera. La guia mostra la càmera en directe amb la silueta de com t'has de col·locar (un jugador al centre, o J1 a l'esquerra i J2 a la dreta) i comprova en directe si la càmera et detecta.
+- **Guia abans de cada joc**: en triar un joc s'obre una pantalla prèvia amb una il·lustració de com es juga, els passos, la durada i una **guia de posició** dins d'un marc de càmera. La guia mostra la càmera en directe amb la silueta de com t'has de col·locar (un jugador al centre, o J1 a l'esquerra i J2 a la dreta) i comprova en directe si la càmera et detecta. Les explicacions «Com es juga» són dins d'una caixa amb dos botons ▲ i ▼ per pujar i baixar el text: es poden prémer amb la mà virtual o amb el comandament.
 - **Botó «Comença el joc!»**: el joc no arrenca fins que el prems. Així ningú no es queda parat quan comença el compte enrere.
 - **Animacions i pantalles de càrrega**: cada canvi d'escena té animació d'entrada, les targetes apareixen escalonades, les il·lustracions floten i una pantalla de càrrega amb en Pop acompanya els canvis de menú a guia i de guia a joc.
 - **1 jugador o 2 jugadors**: botó al menú. Amb 2 jugadors surt un segon selector amb dues maneres de jugar:
@@ -92,7 +92,7 @@ Com funciona:
 2. Al mòbil (mateixa Wi-Fi), obre PopToy i prem **«QR TV»**. Apunta la càmera al codi QR de la TV; el mòbil es connecta sol.
 3. Si el mòbil no llegeix el QR, al cap de 3 minuts la TV ensenya l'adreça i el codi de sala. Si surt l'avís de seguretat, toca «Avançat → Continua».
 4. El vídeo va del mòbil a la TV directament per la Wi-Fi (WebRTC) i el joc es veu a la TV.
-5. Tria un joc amb el comandament (focus + OK, o tecles 1–9).
+5. Tria un joc amb el comandament (fletxes per moure't, OK per triar, o tecles 1–9). El menú i la guia estan compactats perquè gairebé tot cap a la pantalla sense haver de fer scroll.
 
 Altres detalls:
 

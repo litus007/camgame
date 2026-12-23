@@ -28,11 +28,11 @@ La teva imatge de la càmera surt a la pantalla (com un mirall) i els jocs detec
 - **Joc sorpresa**: el botó «🎲 Joc sorpresa» tria un joc a l'atzar i obre'n la guia. Si hi ha dos jugadors, també pot triar els jocs de duel.
 - **Festa al final**: amb dues estrelles o més (o un rècord nou) cau confeti a la pantalla de resultats. Si el dispositiu demana menys moviment, no surt.
 - **Perfil amb foto**: al menú, «Perfil» obre una pantalla per escriure el nom i fer-se una foto amb la càmera (o quedar-se amb l'avatar d'en Pop). Es poden tenir fins a 12 perfils i canviar-ne el nom o esborrar-los. Les fotos es fan petites (256×256) i no surten mai de l'aparell.
-- **Perfils en 2 jugadors**: a la guia prèvia, cada jugador tria el seu perfil (J1 i J2). Els punts dels dos entren al rànquing amb el seu nom i la seva foto, i els resultats mostren els noms i si han fet rècord.
+- **Perfils en 2 jugadors**: a la guia prèvia, cada jugador tria el seu perfil (J1 i J2). Els punts dels dos entren al rànquing amb el seu nom i la seva foto (separats per durada), i els resultats mostren els noms i si han fet rècord.
 - **Mà virtual**: amb la càmera encesa, a les pantalles de menú, guia, resultats, perfil, rànquing i la targeta de canvi de torn surt un cursor quiet en un lloc fix. Posa la mà a sobre per atrapar-lo; aleshores et segueix i pots mantenir-la sobre un botó una mica més d'un segon per prémer'l. Si perds la mà uns segons, el cursor torna al seu lloc i espera que el tornis a atrapar. Comença apagada i només s'activa amb el botó «Mà virtual» del menú.
-- **Rànquing local**: «Rànquing» mostra els 10 millors d'aquest aparell, amb foto i nom. Es pot veure el total de tots els jocs o els millors punts d'un joc concret. Els punts d'1 jugador entren al rànquing del perfil actiu; els de 2 jugadors es queden a la pantalla de resultats.
+- **Rànquing local**: «Rànquing» mostra els 10 millors d'aquest aparell, amb foto i nom. Es pot veure el total de tots els jocs o els millors punts d'un joc concret, i triar la durada (30, 45 o 60 s). Els punts es guarden per jugador, joc i durada, tant d'1 jugador com de 2. Els punts antics es compten com a punts de 45 s.
 - **Guia abans de cada joc**: en triar un joc s'obre una pantalla prèvia amb una il·lustració de com es juga, els passos, la durada i una **guia de posició** dins d'un marc de càmera. La guia mostra la càmera en directe amb la silueta de com t'has de col·locar (un jugador al centre, o J1 a l'esquerra i J2 a la dreta) i comprova en directe si la càmera et detecta. Les explicacions «Com es juga» són dins d'una caixa amb dos botons ▲ i ▼ per pujar i baixar el text: es poden prémer amb la mà virtual o amb el comandament.
-- **Durada triable**: a la guia hi ha tres botons de durada, **30, 45 o 60 segons**. El joc fa servir la que triïs, en lloc dels 45 segons de sèrie. La tria es recorda en aquest aparell i surt també a les targetes del menú.
+- **Durada triable**: a la guia hi ha tres botons de durada, **30, 45 o 60 segons**. El joc fa servir la que triïs, en lloc dels 45 segons de sèrie. La tria es recorda en aquest aparell i surt també a les targetes del menú, als rècords i als punts del rànquing.
 - **Rècord per durada**: cada joc guarda un rècord diferent per a 30, 45 i 60 segons. El rècord de la durada triada surt a la targeta del joc, a la guia prèvia i a la pantalla de resultats (que també llista els rècords de les altres durades). Els rècords antics de 45 s es conserven.
 - **Botó «Comença el joc!»**: el joc no arrenca fins que el prems. Així ningú no es queda parat quan comença el compte enrere.
 - **Animacions i pantalles de càrrega**: cada canvi d'escena té animació d'entrada, les targetes apareixen escalonades, les il·lustracions floten i una pantalla de càrrega amb en Pop acompanya els canvis de menú a guia i de guia a joc.
@@ -104,6 +104,7 @@ Passos:
 2. A Vercel: *Add New → Project*, tria el repositori i deixa **Framework Preset: Other** i la carpeta arrel com a *Root Directory*.
 3. *Deploy*. L'adreça surt al cap d'un moment (per exemple `poptoy.vercel.app`).
 4. Al mòbil, obre l'adreça: la càmera funciona perquè Vercel ja dona `https`.
+5. Des del navegador del mòbil o de la tauleta es pot fer servir «Instal·lar l'aplicació» (o «Afegeix a la pantalla d'inici»). El service worker (`sw.js`) desa la web per poder-hi jugar sense internet. Dins de l'app de la TV no es fa servir.
 
 Si un desplegament antic sortia sense estils (només text), era perquè Vercel executava `server.js` i no trobava les carpetes. Amb el `vercel.json` actual cal fer un **Redeploy** del projecte (o tornar a pujar a `main`).
 
@@ -161,6 +162,7 @@ server.js          Servidor local: fitxers estàtics + senyals (long-poll) per a
 index.html         App principal (menú, TV, joc, resultats)
 camera.html        Pàgina del mòbil que fa de càmera
 descarrega.html    Pàgina per descarregar l'APK de la TV
+sw.js              Service worker: guarda la web per jugar sense internet
 download/          L'APK publicat per descarregar des de la web
 vercel.json        Regles de caché per publicar a Vercel
 tools/             Retocs de material (per exemple el bàner de Google TV)

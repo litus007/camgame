@@ -121,6 +121,26 @@ function launchConfetti(n = 46) {
   box.appendChild(frag);
   confettiT = setTimeout(clearConfetti, 5400);
 }
+
+/* ---------- Resum del dia (partides i punts d'avui) ---------- */
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function readSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem('poptoy.session') || 'null');
+    if (s && s.date === todayKey()) return { date: s.date, games: Number(s.games) || 0, points: Number(s.points) || 0 };
+  } catch (e) { /* ignore */ }
+  return { date: todayKey(), games: 0, points: 0 };
+}
+function addSession(pts) {
+  const s = readSession();
+  s.games += 1;
+  s.points += Math.max(0, Math.round(pts || 0));
+  try { localStorage.setItem('poptoy.session', JSON.stringify(s)); } catch (e) { /* ignore */ }
+  return s;
+}
 function avatarHTML(photo) {
   return photo ? `<img src="${photo}" alt="">` : `<img class="pop-art" src="${popArt('avatar')}" alt="">`;
 }
@@ -498,10 +518,12 @@ function drawSelfView(x, y, w, h) {
 }
 
 /* ---------- Mida del canvas ---------- */
+// Si els fotogrames van lents, es baixa la resolució del canvas (qualitat adaptativa).
+let renderScale = 1, perfAcc = 0, perfFrames = 0, perfGood = 0;
 function resize() {
   const w = innerWidth, h = innerHeight;
   // 1.5 es prou nítid i estalvia molta feina de dibuix al mòbil i a la TV.
-  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+  const dpr = Math.max(0.5, Math.min(1.5, window.devicePixelRatio || 1) * renderScale);
   view.w = w; view.h = h; view.dpr = dpr;
   canvas.width = Math.max(1, Math.round(w * dpr));
   canvas.height = Math.max(1, Math.round(h * dpr));
@@ -615,6 +637,21 @@ function frame(ts) {
       }
     }
   }
+
+  // Qualitat adaptativa: mirem els fotogrames per segon durant el joc.
+  if (state.phase === 'playing') {
+    perfAcc += dt; perfFrames++;
+    if (perfAcc >= 1.5) {
+      const fps = perfFrames / perfAcc;
+      perfAcc = 0; perfFrames = 0;
+      if (fps < 38 && renderScale > 0.66) { renderScale = 0.65; perfGood = 0; resize(); }
+      else if (fps < 48 && renderScale > 0.8) { renderScale = 0.8; perfGood = 0; resize(); }
+      else if (fps > 55 && renderScale < 1) {
+        perfGood++;
+        if (perfGood >= 4) { renderScale = 1; perfGood = 0; resize(); }
+      } else perfGood = 0;
+    }
+  } else { perfAcc = 0; perfFrames = 0; perfGood = 0; }
 
   // Dibuix
   ctx.clearRect(0, 0, view.w, view.h);
@@ -832,14 +869,15 @@ function finishGame() {
   const scoreBig = $('.score-big');
   const bestEl = $('#results-best');
   const duoEl = $('#results-duo');
+  const secs = Math.round(state.total) || durSecs();
 
   if (two) {
     const s1 = scores[0], s2 = scores[1];
     const st = (k) => '★'.repeat(k) + '<span class="dim">' + '★'.repeat(3 - k) + '</span>';
     const p1 = profileById(duoPick[0]);
     const p2 = profileById(duoPick[1]);
-    const rec1 = p1 ? profiles.addScore(p1.id, def.id, s1) : false;
-    const rec2 = p2 ? profiles.addScore(p2.id, def.id, s2) : false;
+    const rec1 = p1 ? profiles.addScore(p1.id, def.id, s1, secs) : false;
+    const rec2 = p2 ? profiles.addScore(p2.id, def.id, s2, secs) : false;
     starsEl.hidden = true; scoreBig.hidden = true; bestEl.hidden = true;
     const recElDuo = $('#results-records'); if (recElDuo) recElDuo.hidden = true;
     duoEl.hidden = false;
@@ -868,7 +906,6 @@ function finishGame() {
   } else {
     const score = scores[0];
     const stars = starsOf(score);
-    const secs = Math.round(state.total) || durSecs();
     const prevBest = bestOf(def.id, secs);
     const isBest = score > prevBest;
     if (isBest) setBest(def.id, score, secs);
@@ -882,7 +919,7 @@ function finishGame() {
       }).join(' · ');
     }
     const prof = profiles.active();
-    const rec = prof ? profiles.addScore(prof.id, def.id, score) : false;
+    const rec = prof ? profiles.addScore(prof.id, def.id, score, secs) : false;
     const profEl = $('#results-profile');
     if (profEl) {
       profEl.hidden = !prof;
@@ -917,6 +954,14 @@ function finishGame() {
     setMascot($('#results-mascot'), mood, line);
     if (stars >= 2) { sfx.cheer(); launchConfetti(); }
     else { sfx.good(); if (isBest && score > 0) launchConfetti(28); }
+  }
+  const sess = addSession(scores[0] + (two ? scores[1] : 0));
+  const sessEl = $('#results-session');
+  if (sessEl) {
+    sessEl.textContent = sess.games
+      ? `📅 Avui: ${sess.games} ${sess.games === 1 ? 'partida' : 'partides'} · ${sess.points} punts`
+      : '';
+    sessEl.hidden = !sess.games;
   }
   state.turns = false;
   state.split = state.players === 2;
@@ -987,6 +1032,7 @@ function drawVideoCover(x, v, W, H) {
 let profEditId = null;
 let profPhoto = '';
 let rankGame = '';
+let rankDur = 45;
 
 function refreshProfileUI() {
   const p = profiles.active();
@@ -1078,6 +1124,7 @@ function captureSquare(v, size = 256) {
 
 function openRanking() {
   wakeAudio(); sfx.click();
+  rankDur = durSecs();
   renderRanking();
   showScreen('ranking');
 }
@@ -1085,6 +1132,11 @@ function openRanking() {
 function renderRanking() {
   const box = $('#rank-games'), list = $('#rank-list');
   if (!box || !list) return;
+  const secs = DURATIONS.includes(rankDur) ? rankDur : durSecs();
+  rankDur = secs;
+  setTabs('.rank-dur-btn', (b) => Number(b.dataset.rankSec) === secs);
+  const lead = $('#rank-lead');
+  if (lead) lead.textContent = `Els millors punts d'aquest aparell amb ${secs} s. Tria un joc o mira el total.`;
   box.innerHTML = '';
   const opts = [{ id: '', label: '🌟 Total' }].concat(GAMES.map((g) => ({ id: g.id, label: g.emoji + ' ' + g.title })));
   for (const o of opts) {
@@ -1094,7 +1146,7 @@ function renderRanking() {
     b.addEventListener('click', () => { rankGame = o.id; renderRanking(); });
     box.appendChild(b);
   }
-  const rows = profiles.top(rankGame);
+  const rows = profiles.top(rankGame, secs);
   if (!rows.length) {
     list.innerHTML = '<li class="rank-empty">Encara no hi ha punts desats.<br>Crea un perfil i juga un joc per començar el rànquing!</li>';
     return;
@@ -1837,6 +1889,11 @@ $('#btn-random').addEventListener('click', () => {
   const pool = GAMES.filter((g) => !g.duoOnly || state.players === 2);
   if (pool.length) openBrief(pick(pool));
 });
+$$('.rank-dur-btn').forEach((b) => b.addEventListener('click', () => {
+  wakeAudio(); sfx.click();
+  rankDur = Number(b.dataset.rankSec);
+  renderRanking();
+}));
 $('#btn-profile-chip').addEventListener('click', openProfile);
 $('#btn-ranking').addEventListener('click', openRanking);
 $('#btn-results-rank').addEventListener('click', openRanking);
@@ -1975,6 +2032,12 @@ window.addEventListener('keydown', (e) => {
 
 motion.attach(video);
 motion.setSensitivity(settings.sens);
+
+// A la web (no dins l'app), el service worker permet instal·lar-la i jugar sense internet.
+if (!IS_APP && 'serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
 buildMenu();
 updateModeUI();
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "rm -rf dist && mkdir -p dist && cp -r index.html camera.html descarrega.html manifest.webmanifest css js vendor icons art download dist",
+  "buildCommand": "rm -rf dist && mkdir -p dist && cp -r index.html camera.html descarrega.html manifest.webmanifest sw.js css js vendor icons art download dist",
   "outputDirectory": "dist",
   "headers": [
     {

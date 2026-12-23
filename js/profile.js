@@ -57,24 +57,39 @@ export const profiles = {
     write(l);
     if (this.active() && this.active().id === id) this.setActive(l[0] ? l[0].id : '');
   },
-  scoreOf(p, gameId) { return Number(p && p.scores && p.scores[gameId]) || 0; },
-  totalOf(p) {
+  // Els punts es guarden per joc i durada: "bubbles@30", "bubbles@45"...
+  // Els punts antics (sense @) eren de 45 s i es continuen fent servir com a tals.
+  scoreOf(p, gameId, secs = 45) {
     if (!p || !p.scores) return 0;
-    return Object.values(p.scores).reduce((n, v) => n + (Number(v) || 0), 0);
+    const v = p.scores[gameId + '@' + secs];
+    if (v != null) return Number(v) || 0;
+    if (secs === 45) return Number(p.scores[gameId]) || 0;
+    return 0;
   },
-  addScore(id, gameId, score) {
+  totalOf(p, secs = 45) {
+    if (!p || !p.scores) return 0;
+    let n = 0;
+    for (const [k, v] of Object.entries(p.scores)) {
+      const at = k.lastIndexOf('@');
+      const d = at >= 0 ? Number(k.slice(at + 1)) : 45;
+      if (d === secs) n += Number(v) || 0;
+    }
+    return n;
+  },
+  addScore(id, gameId, score, secs = 45) {
     const l = read().filter((p) => p.id);
     const p = l.find((x) => x.id === id);
     if (!p || !(score > 0)) return false;
-    const prev = Number(p.scores[gameId]) || 0;
+    const prev = this.scoreOf(p, gameId, secs);
     if (score <= prev) return false;
-    p.scores[gameId] = Math.floor(score);
+    p.scores[gameId + '@' + secs] = Math.floor(score);
+    if (secs === 45) p.scores[gameId] = p.scores[gameId + '@' + secs];
     write(l);
     return true;
   },
-  top(gameId) {
+  top(gameId, secs = 45) {
     return this.list()
-      .map((p) => ({ profile: p, points: gameId ? this.scoreOf(p, gameId) : this.totalOf(p) }))
+      .map((p) => ({ profile: p, points: gameId ? this.scoreOf(p, gameId, secs) : this.totalOf(p, secs) }))
       .filter((r) => r.points > 0)
       .sort((a, b) => b.points - a.points)
       .slice(0, 10);

@@ -339,7 +339,9 @@ a.btn { display: inline-block; text-decoration: none; text-align: center; }
 .score-big { font-size: clamp(54px, 9vw, 92px); font-weight: 900; line-height: 1; color: #fff; text-shadow: 0 5px 0 #0a3358; }
 .score-big small { font-size: .3em; font-weight: 800; margin-left: 8px; color: #a9d4f5; letter-spacing: 1px; }
 .best-line { margin: 10px 0 6px; font-size: 16px; font-weight: 800; color: #ffe98a; }
-.results-records { margin: 0 0 20px; font-size: 13.5px; font-weight: 800; color: #a9d4f5; line-height: 1.5; }
+.results-records { margin: 0 0 6px; font-size: 13.5px; font-weight: 800; color: #a9d4f5; line-height: 1.5; }
+.results-session { margin: 0 0 16px; font-size: 13px; font-weight: 800; color: #bfe1ff; }
+.results-session[hidden] { display: none; }
 .results-records[hidden] { display: none; }
 .results-records .on { color: var(--yellow); background: rgba(255, 210, 31, .14); border-radius: 999px; padding: 2px 8px; }
 .results-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
@@ -661,6 +663,13 @@ a.btn { display: inline-block; text-decoration: none; text-align: center; }
 .profile-mini .pick img, .profile-mini .pick svg { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 .profile-mini .del { border: 0; background: none; color: #ff9b8f; font-size: 16px; font-weight: 900; cursor: pointer; padding: 0 4px; }
 
+.rank-durations { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.rank-dur-btn {
+  border: 2px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: #fff;
+  font-weight: 800; font-size: 14px; padding: 6px 16px; border-radius: 999px; cursor: pointer; transition: background .15s;
+}
+.rank-dur-btn:hover { background: rgba(255,255,255,.16); }
+.rank-dur-btn.active { background: var(--yellow); color: var(--ink); border-color: transparent; }
 .rank-games { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
 .rank-game {
   border: 2px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: #dff3ff;
@@ -809,6 +818,8 @@ button.air-target { outline: 4px solid var(--yellow); outline-offset: 3px; box-s
   .score-big { font-size: 44px; }
   .best-line { margin: 6px 0 10px; font-size: 13.5px; }
   .results-profile { margin-bottom: 8px; font-size: 13px; }
+  .results-session { font-size: 11px; margin-bottom: 8px; }
+  .results-records { font-size: 11px; margin-bottom: 4px; }
   .results-actions { gap: 6px; }
   .results-actions .btn { font-size: 13px; padding: 8px 12px; }
   .duo-card { padding: 10px 8px; }
@@ -890,6 +901,8 @@ button.air-target { outline: 4px solid var(--yellow); outline-offset: 3px; box-s
   .profile-list, .rank-games { margin-top: 10px; gap: 5px; }
   .profile-mini .pick { font-size: 12px; }
   .rank-game { font-size: 11.5px; padding: 6px 10px; }
+  .rank-dur-btn { font-size: 11.5px; padding: 4px 10px; }
+  .rank-durations { gap: 5px; margin-bottom: 8px; }
   .rank-row { padding: 7px 10px; gap: 8px; }
   .rank-pos { font-size: 16px; width: 26px; }
   .rank-avatar { width: 32px; height: 32px; }

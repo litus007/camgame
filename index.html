@@ -215,6 +215,7 @@
     <div class="score-big"><span id="results-score">0</span><small>punts</small></div>
     <p class="best-line" id="results-best"></p>
     <p class="results-records" id="results-records"></p>
+    <p class="results-session" id="results-session" hidden></p>
     <div class="results-profile" id="results-profile" hidden></div>
     <div id="results-duo" class="results-duo" hidden></div>
     <div class="results-actions">
@@ -263,7 +264,13 @@
   <div class="panel-wrap">
     <div class="panel-card">
       <h2>🏆 Rànquing local</h2>
-      <p class="panel-lead">Els millors punts d'aquest aparell. Tria un joc o mira el total.</p>
+      <p class="panel-lead" id="rank-lead">Els millors punts d'aquest aparell. Tria un joc o mira el total.</p>
+      <div class="rank-durations" role="tablist" aria-label="Durada del rànquing">
+        <span class="dur-label">⏱ Durada</span>
+        <button class="rank-dur-btn" data-rank-sec="30" role="tab" type="button">30 s</button>
+        <button class="rank-dur-btn" data-rank-sec="45" role="tab" type="button">45 s</button>
+        <button class="rank-dur-btn" data-rank-sec="60" role="tab" type="button">60 s</button>
+      </div>
       <div class="rank-games" id="rank-games"></div>
       <ol class="rank-list" id="rank-list"></ol>
       <div class="panel-actions">

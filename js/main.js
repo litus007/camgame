@@ -31,6 +31,7 @@ const state = {
   scores: [0, 0], livesArr: [Infinity, Infinity], maxLivesArr: [0, 0],
   over: [false, false], objectives: ['', ''],
   last: 0, cdT: 0, cdLast: 99,
+  paused: false,
   toastT: null, coachT: [null, null], duo: null,
   duoLayout: 'split', split: false, turns: false, turnIndex: 0, slot: [0]
 };
@@ -601,6 +602,7 @@ function frame(ts) {
   requestAnimationFrame(frame);
   // Amb la pestanya o l'app en segon pla no es calcula res.
   if (document.hidden) { state.last = ts; return; }
+  if (state.paused) { state.last = ts; return; }
   if (state.screen !== 'game' || state.games.length === 0) { state.last = ts; return; }
   const dt = clamp((ts - state.last) / 1000, 0, 0.05);
   state.last = ts;
@@ -698,7 +700,8 @@ const LOADING_LINES = {
   fish: 'Omplint l\'aigua de bombolles…',
   rhythm: 'Afinant el ritme d\'en Pop…',
   sequence: 'Preparant les bombolles de memòria…',
-  tug: 'Tibant la corda…'
+  tug: 'Tibant la corda…',
+  'duel-bubbles': 'Inflant les bombolles del duel…'
 };
 
 /* ---------- Per torns: un jugador darrere l'altre a pantalla completa ---------- */
@@ -711,6 +714,27 @@ function updateTurnHud() {
   if (side) side.classList.add('is-turn');
 }
 function hideTurnCard() { const c = $('#turn-card'); if (c) c.hidden = true; }
+/* ---------- Pausa ---------- */
+function pauseCardOpen() { const c = $('#pause-card'); return !!(c && !c.hidden); }
+function hidePauseCard() { const c = $('#pause-card'); if (c) c.hidden = true; state.paused = false; }
+function pauseGame() {
+  if (state.screen !== 'game' || state.paused) return;
+  if (state.phase !== 'playing' && state.phase !== 'countdown') return;
+  state.paused = true;
+  const card = $('#pause-card'); if (card) card.hidden = false;
+  const info = $('#pause-info');
+  if (info) info.textContent = state.phase === 'countdown' ? 'El compte enrere està aturat.' : 'El temps està aturat. Quan vulguis, continua.';
+  sfx.click();
+  setTimeout(() => { const b = $('#btn-pause-go'); if (b && state.paused) b.focus({ preventScroll: true }); }, 40);
+}
+function resumeGame() {
+  if (!state.paused) return;
+  state.paused = false;
+  const card = $('#pause-card'); if (card) card.hidden = true;
+  state.last = performance.now();
+  motion.reset();
+  if (state.phase === 'countdown') state.cdLast = 99;
+}
 function showTurnCard(pts) {
   const card = $('#turn-card');
   if (!card) { beginTurn(state.gameDef, 1); return; }
@@ -727,6 +751,7 @@ function showTurnCard(pts) {
 function beginTurn(def, idx) {
   const name = duoLabel(idx);
   hideTurnCard();
+  hidePauseCard();
   state.turnIndex = idx;
   state.games = [];
   state.slot = [idx];
@@ -822,6 +847,7 @@ async function startGame(def) {
   setMascot($('#coach'), 'happy', '');
   setMascot($('#coach2'), 'happy', '');
   hideTurnCard();
+  hidePauseCard();
   showScreen('game');
   motion.attach(video);
   motion.reset();
@@ -870,6 +896,7 @@ function finishGame() {
   const bestEl = $('#results-best');
   const duoEl = $('#results-duo');
   const secs = Math.round(state.total) || durSecs();
+  let dailyNow = false;
 
   if (two) {
     const s1 = scores[0], s2 = scores[1];
@@ -947,6 +974,11 @@ function finishGame() {
         ? `🏆 Rècord amb ${secs} s: ${bestNow} punts`
         : `Encara no hi ha rècord amb ${secs} s. Torna-ho a provar!`;
     const mood = stars >= 1 ? 'cheer' : 'sad';
+    const ch = dailyChallenge();
+    if (def.id === ch.def.id && secs === ch.secs && score >= (def.stars[0] || 1)) {
+      dailyNow = true;
+      try { localStorage.setItem('poptoy.daily', JSON.stringify({ date: todayKey(), done: true, score })); } catch (e) { /* ignore */ }
+    }
     const line = stars === 3 ? 'Uau! Ets una màquina! Tres estrelles!'
       : stars === 2 ? pick(['Molt bé! Quasi ho tens perfecte!', 'Quin ritme! M\'encanta!'])
       : stars === 1 ? pick(['Bona feina! Segueix així!', 'Ho has fet genial!'])
@@ -958,14 +990,18 @@ function finishGame() {
   const sess = addSession(scores[0] + (two ? scores[1] : 0));
   const sessEl = $('#results-session');
   if (sessEl) {
-    sessEl.textContent = sess.games
+    const txt = sess.games
       ? `📅 Avui: ${sess.games} ${sess.games === 1 ? 'partida' : 'partides'} · ${sess.points} punts`
       : '';
-    sessEl.hidden = !sess.games;
+    sessEl.textContent = txt + (dailyNow ? (txt ? ' · ' : '') + '🎯 Repte d\'avui fet!' : '');
+    sessEl.hidden = !sessEl.textContent;
   }
+  updateDailyBtn();
+  if (dailyNow) showToast('🎯 Repte d\'avui completat! Torna demà per un altre.');
   state.turns = false;
   state.split = state.players === 2;
   hideTurnCard();
+  hidePauseCard();
   updateTurnHud();
   buildMenu();
   showScreen('results');
@@ -975,6 +1011,7 @@ function quitGame() {
   state.games = []; state.phase = 'idle';
   state.turns = false; state.split = state.players === 2;
   hideTurnCard();
+  hidePauseCard();
   pParticles.forEach((p) => p.clear());
   $('#countdown').className = 'countdown hidden';
   $('#tv-overlay').hidden = true;
@@ -985,6 +1022,7 @@ function backToMenu() {
   state.games = []; state.phase = 'idle';
   state.turns = false; state.split = state.players === 2;
   hideTurnCard();
+  hidePauseCard();
   pParticles.forEach((p) => p.clear());
   if (state.mode === 'tv' && state.tvStatus !== 'live') showScreen('tv'); else showScreen('menu');
   updateModeUI();
@@ -1240,7 +1278,7 @@ function showDuoProfiles() {
 /* ---------- Mà virtual: prémer botons amb la càmera ---------- */
 const AIR_SCREENS = ['menu', 'brief', 'results', 'profile', 'ranking', 'tv'];
 const turnCardOpen = () => { const c = $('#turn-card'); return !!(c && !c.hidden); };
-const airAllowed = (s) => AIR_SCREENS.includes(s) || (s === 'game' && turnCardOpen());
+const airAllowed = (s) => AIR_SCREENS.includes(s) || (s === 'game' && (turnCardOpen() || pauseCardOpen()));
 const AIR_NEED = 0.9;      // segons amb la mà quieta sobre un botó per prémer
 const AIR_CATCH = 0.45;    // segons amb la mà sobre el cursor per atrapar-lo
 const AIR_LOST = 2.6;      // segons sense veure la mà abans de reiniciar el cursor
@@ -1365,7 +1403,7 @@ function airLoop(ts) {
   if (!airAllowed(s)) { air.last = ts; airTick(0); return; }
   const dt = clamp((ts - (air.last || ts)) / 1000, 0, 0.05);
   air.last = ts;
-  const key = s + (turnCardOpen() ? ':turn' : '');
+  const key = s + (turnCardOpen() ? ':turn' : '') + (pauseCardOpen() ? ':pause' : '');
   if (air.screen !== key) { air.screen = key; air.cool = 1.6; parkCursor(); }
   if (s !== 'brief') motion.update(dt);
   airTick(dt);
@@ -1513,7 +1551,7 @@ window.addEventListener('resize', updateScrollButtons);
 
 /* ---------- Guia previa (pantalla abans de jugar) ---------- */
 const briefSeen = [false, false];
-let briefRaf = 0, briefLiveT = 0;
+let briefRaf = 0, briefLiveT = 0, briefPeak = 0, briefAutoDone = false, briefOkT = 0;
 
 function syncPreview() {
   const p = $('#preview');
@@ -1592,6 +1630,7 @@ function fillBrief(def) {
   updateDurUI();
   requestAnimationFrame(updateScrollButtons);
   briefSeen[0] = false; briefSeen[1] = false;
+  briefPeak = 0; briefAutoDone = false; briefOkT = 0;
   const dot = $('#brief-live-dot'); if (dot) dot.classList.remove('ok');
   const txt = $('#brief-live-text'); if (txt) txt.textContent = 'Comprovant la càmera…';
 }
@@ -1620,10 +1659,24 @@ function updateBriefLive() {
         ? 'Molt bé! Ara falta que l\'altre jugador es mogui a la seva meitat.'
         : 'Moveu les mans a la vostra meitat per comprovar que la càmera us veu.');
   } else {
+    if (e > briefPeak) briefPeak = e;
     if (e > 0.0035) briefSeen[0] = true;
     const c0 = $('#brief-check-0');
     if (c0) { c0.textContent = 'Càmera: ' + (briefSeen[0] ? 'et detecta! ✓' : 'esperant moviment…'); c0.classList.toggle('ok', briefSeen[0]); }
     ok = briefSeen[0];
+    // Sensibilitat automàtica: si després d'un moment ens detecta amb molt poc moviment,
+    // pugem la sensibilitat una mica. Es recorda a l'aparell.
+    briefOkT = ok ? briefOkT + 1 : 0;
+    if (ok && !briefAutoDone && briefOkT >= 6 && briefPeak < 0.007 && settings.sens < 1.55) {
+      briefAutoDone = true;
+      settings.sens = Math.min(1.6, Math.round((settings.sens + 0.15) * 100) / 100);
+      motion.setSensitivity(settings.sens);
+      const sl = $('#sens'); if (sl) sl.value = String(settings.sens);
+      updSensLabel();
+      try { localStorage.setItem('poptoy.sens', String(settings.sens)); } catch (e2) { /* ignore */ }
+      const tip = $('#brief-tip');
+      if (tip) tip.textContent = '👀 Et veiem amb poc moviment: he apujat la sensibilitat sola. La pots canviar al menú.';
+    }
     if (txt) txt.textContent = ok
       ? 'Perfecte! La càmera et detecta. Ja pots començar!'
       : 'Posa\'t davant la càmera i mou una mica els braços per comprovar-ho.';
@@ -1774,6 +1827,42 @@ $$('.dur-btn').forEach((b) => b.addEventListener('click', () => {
   buildMenu();
 }));
 
+/* Repte d'avui: un joc i una durada triats pel dia. Es desa si ja s'ha fet. */
+function dayNumber() {
+  const d = new Date();
+  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+}
+function dailyChallenge() {
+  const pool = GAMES.filter((g) => !g.duoOnly);
+  const n = dayNumber();
+  return { def: pool[n % pool.length], secs: DURATIONS[n % DURATIONS.length], key: todayKey() };
+}
+function dailyDone() {
+  try {
+    const d = JSON.parse(localStorage.getItem('poptoy.daily') || 'null');
+    return !!(d && d.date === todayKey() && d.done);
+  } catch (e) { return false; }
+}
+function updateDailyBtn() {
+  const b = $('#btn-daily');
+  if (!b) return;
+  const ch = dailyChallenge();
+  const done = dailyDone();
+  b.textContent = done ? '✅ Repte d\'avui fet' : '🎯 Repte d\'avui';
+  b.title = done ? 'Ja has completat el repte d\'avui! Torna demà.' : `Repte d'avui: ${ch.def.title} · ${ch.secs} s`;
+  b.setAttribute('aria-label', b.title);
+}
+$('#btn-daily').addEventListener('click', () => {
+  wakeAudio(); sfx.click();
+  if (state.mode === 'tv' && state.tvStatus !== 'live') { showScreen('tv'); updateModeUI(); return; }
+  const ch = dailyChallenge();
+  settings.duration = ch.secs;
+  try { localStorage.setItem('poptoy.duration', String(ch.secs)); } catch (e) { /* ignore */ }
+  updateDurUI(); buildMenu();
+  showToast(`🎯 Repte d'avui: ${ch.def.title} · ${ch.secs} s`, 3200);
+  openBrief(ch.def);
+});
+
 /* Sensibilitat */
 const settings = { sens: 1, duration: 45 };
 try { settings.sens = clamp(parseFloat(localStorage.getItem('poptoy.sens') || '1') || 1, 0.6, 1.6); } catch (e) { /* ignore */ }
@@ -1845,6 +1934,13 @@ $('#btn-copy').addEventListener('click', async () => {
 $('#btn-tv-back').addEventListener('click', switchToSolo);
 $('#btn-tv-exit').addEventListener('click', () => { $('#tv-overlay').hidden = true; quitGame(); });
 $('#btn-quit').addEventListener('click', quitGame);
+$('#btn-pause').addEventListener('click', pauseGame);
+$('#btn-pause-go').addEventListener('click', () => { wakeAudio(); sfx.click(); resumeGame(); });
+$('#btn-pause-exit').addEventListener('click', () => { wakeAudio(); sfx.click(); quitGame(); });
+// Si la pestanya o l'app passa a segon pla, el joc es posa en pausa sol.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state.screen === 'game' && !state.paused) pauseGame();
+});
 $('#btn-again').addEventListener('click', () => { if (state.gameDef) openBrief(state.gameDef); });
 $('#btn-brief-back').addEventListener('click', closeBrief);
 // Al mobil, el joc demana la pantalla completa (amaga les barres del navegador).
@@ -2014,9 +2110,14 @@ document.addEventListener('focusin', (e) => {
 
 window.addEventListener('keydown', (e) => {
   wakeAudio();
+  if ((e.key === 'p' || e.key === 'P') && state.screen === 'game') {
+    if (state.paused) resumeGame(); else pauseGame();
+    return;
+  }
   if (e.key === 'Escape') {
     if (!$('#modal-qr').hidden) { closeQrScanner(); return; }
     if (!$('#modal-help').hidden) { $('#modal-help').hidden = true; return; }
+    if (state.screen === 'game' && state.paused) { resumeGame(); return; }
     if (state.screen === 'game') quitGame();
     else if (state.screen === 'brief') closeBrief();
     else if (state.screen === 'tv') switchToSolo();
@@ -2040,6 +2141,7 @@ if (!IS_APP && 'serviceWorker' in navigator && (location.protocol === 'https:' |
 
 buildMenu();
 updateModeUI();
+updateDailyBtn();
 
 // A Google TV l'app comença directament en mode TV: només el QR per vincular el mòbil.
 if (isTvDevice()) switchToTv();

@@ -275,6 +275,7 @@ a.btn { display: inline-block; text-decoration: none; text-align: center; }
   background: rgba(4,24,44,.7); color: #fff; font-size: 18px; font-weight: 900; cursor: pointer;
 }
 .hud-quit:hover { background: rgba(255,90,110,.75); }
+#btn-pause:hover { background: rgba(255,210,31,.4); }
 
 /* Mascota entrenadora dins del joc */
 .coach { position: absolute; left: clamp(8px, 2.5vw, 26px); bottom: clamp(8px, 2.5vh, 24px); z-index: 6; align-items: flex-end; pointer-events: none; }

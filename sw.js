@@ -7,7 +7,7 @@ const CORE = [
   '/js/main.js', '/js/audio.js', '/js/art.js', '/js/camera.js', '/js/illustrations.js',
   '/js/motion.js', '/js/net.js', '/js/octopus.js', '/js/profile.js', '/js/util.js',
   '/js/games/index.js', '/js/games/ball.js', '/js/games/bubbles.js', '/js/games/defend.js',
-  '/js/games/duel-ball.js', '/js/games/duel-rope.js', '/js/games/fish.js', '/js/games/mirror.js',
+  '/js/games/duel-ball.js', '/js/games/duel-bubbles.js', '/js/games/duel-rope.js', '/js/games/fish.js', '/js/games/mirror.js',
   '/js/games/rhythm.js', '/js/games/scrub.js', '/js/games/sequence.js', '/js/games/soccer.js',
   '/js/games/statue.js', '/js/games/tug.js',
   '/vendor/jsQR.js', '/vendor/qrcode.js',

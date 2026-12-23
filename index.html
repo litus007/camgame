@@ -67,6 +67,7 @@
       </label>
       <button id="btn-sound" class="chip-btn" type="button">🔊 Efectes activats</button>
       <button id="btn-air" class="chip-btn" type="button">🖐️ Mà virtual apagada</button>
+      <button id="btn-daily" class="chip-btn" type="button">🎯 Repte d'avui</button>
       <button id="btn-help" class="chip-btn" type="button">❓ Com es juga</button>
       <a id="link-app" class="chip-btn chip-link" href="descarrega.html">⬇️ App per a la TV</a>
     </footer>
@@ -166,6 +167,7 @@
         <div class="hud-pill hud-lives" id="hud-lives2" hidden></div>
       </div>
       <div class="hud-right">
+        <button id="btn-pause" class="hud-quit" type="button" title="Pausa (P)" aria-label="Pausa del joc">⏸</button>
         <button id="btn-quit" class="hud-quit" type="button" title="Sortir del joc" aria-label="Sortir del joc">✕</button>
       </div>
     </div>
@@ -190,6 +192,17 @@
       <div class="turn-actions">
         <button id="btn-turn-go" class="btn primary btn-start" type="button">▶ Comença el torn 2</button>
         <button id="btn-turn-exit" class="btn turn-exit" type="button">✕ Tornar al menú</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pause-card" class="turn-overlay" hidden>
+    <div class="turn-card">
+      <h3>⏸ Joc en pausa</h3>
+      <p id="pause-info" class="turn-next">El temps està aturat. Quan vulguis, continua.</p>
+      <div class="turn-actions">
+        <button id="btn-pause-go" class="btn primary btn-start" type="button">▶ Continua</button>
+        <button id="btn-pause-exit" class="btn turn-exit" type="button">✕ Tornar al menú</button>
       </div>
     </div>
   </div>
@@ -307,7 +320,9 @@
       <li>Amb la <strong>mà virtual</strong>, a les pantalles de menú, guia, resultats, perfil i rànquing surt un cursor que segueix la teva mà. Mantén la mà quieta sobre un botó una mica més d'un segon i el botó es prem sol. A la guia, els botons ▲ i ▼ fan pujar i baixar les explicacions. Comença apagada: activa-la amb el botó «Mà virtual» del menú perquè no es premi res sense voler.</li>
       <li>Si no tens càmera, pots jugar movent el ratolí o el dit per la pantalla.</li>
       <li>Al menú pots crear el teu perfil amb una foto. Els teus millors punts surten al rànquing local, que es desa en aquest mateix aparell.</li>
-      <li>La sensibilitat es pot canviar al menú.</li>
+      <li>La sensibilitat es pot canviar al menú. A la guia prèvia, si la càmera et detecta amb poc moviment, es puja sola una mica.</li>
+      <li>Durant el joc pots prémer el botó ⏸ o la tecla P per posar-lo en pausa. Si canvies de pestanya o d'app, es posa en pausa sol.</li>
+      <li>Al menú hi ha el «Repte d'avui»: un joc i una durada triats cada dia. Si el completes, surt «✅ Repte d'avui fet».</li>
       <li>La música i els efectes de so es poden apagar o regular al menú.</li>
       <li>La teva imatge no surt del teu espai: a la TV va directament del mòbil a la TV per la Wi-Fi.</li>
     </ul>

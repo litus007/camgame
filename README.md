@@ -21,11 +21,15 @@ La teva imatge de la càmera surt a la pantalla (com un mirall) i els jocs detec
 | 11 | 🪢 Estira la corda | Belluga el cos per arrossegar la perla i guanyar en Pop. |
 | 12 | 🪢 Duel de corda | **Només 2 jugadors.** Els dos estiren la mateixa corda; qui porti la perla al seu costat guanya la ronda. |
 | 13 | 🏐 Passa la pilota | **Només 2 jugadors.** Una sola pilota va i ve; cada toc l'envia al rival i si cau al teu costat, punt per a l'altre. |
+| 14 | 🎈 Duel de bombolles | **Només 2 jugadors.** Cada jugador té les seves bombolles a la seva meitat; qui en peti més abans que s'acabi el temps, guanya. |
 
 ## Menú i extres
 
 - **Menú per fases**: el perfil és a dalt a l'esquerra i el rànquing a dalt a la dreta. Els jocs surten agrupats en fases (Escalfament, Acció i Repte), i amb dues persones apareix una quarta fase, «Duel a dos», amb els jocs que només es poden jugar de dos. També es pot triar amb les tecles 1–9.
 - **Joc sorpresa**: el botó «🎲 Joc sorpresa» tria un joc a l'atzar i obre'n la guia. Si hi ha dos jugadors, també pot triar els jocs de duel.
+- **Repte d'avui**: cada dia hi ha un joc i una durada triats (el botó «🎯 Repte d'avui» del menú). En acabar la partida, si has arribat a la primera estrella, el repte queda fet fins a l'endemà i el botó canvia a «✅ Repte d'avui fet».
+- **Pausa**: durant el joc, el botó ⏸ (o la tecla P) atura el rellotge i el moviment. El botó «Continua» (o Esc, o P una altra vegada) torna al joc. Si la pestanya o l'app passa a segon pla, es posa en pausa sola.
+- **Sensibilitat automàtica**: a la guia prèvia, si després d'un moment la càmera et detecta però amb molt poc moviment, la sensibilitat puja sola una mica (fins a 1,6) i es desa a l'aparell. La barra del menú continua permetent ajustar-la a mà.
 - **Festa al final**: amb dues estrelles o més (o un rècord nou) cau confeti a la pantalla de resultats. Si el dispositiu demana menys moviment, no surt.
 - **Perfil amb foto**: al menú, «Perfil» obre una pantalla per escriure el nom i fer-se una foto amb la càmera (o quedar-se amb l'avatar d'en Pop). Es poden tenir fins a 12 perfils i canviar-ne el nom o esborrar-los. Les fotos es fan petites (256×256) i no surten mai de l'aparell.
 - **Perfils en 2 jugadors**: a la guia prèvia, cada jugador tria el seu perfil (J1 i J2). Els punts dels dos entren al rànquing amb el seu nom i la seva foto (separats per durada), i els resultats mostren els noms i si han fet rècord.
@@ -39,7 +43,7 @@ La teva imatge de la càmera surt a la pantalla (com un mirall) i els jocs detec
 - **1 jugador o 2 jugadors**: botó al menú. Amb 2 jugadors surt un segon selector amb dues maneres de jugar:
   - **Pantalla partida**: la pantalla es parteix en dos, el Jugador 1 juga a l'esquerra i el Jugador 2 a la dreta, tots dos alhora. Cada joc corre per separat (puntuació, vides i mascota pròpies).
   - **Per torns**: la pantalla és sencera per a cada jugador. Primer juga el J1 el joc sencer i, quan s'acaba el temps, surt una targeta amb els seus punts i un botó per començar el torn del J2. Al final es comparen els dos resultats. És més còmode perquè no cal repartir la pantalla, però no es juga alhora.
-  Els jocs «Duel de corda» i «Passa la pilota» necessiten els dos jugadors alhora: sempre van a pantalla partida, encara que estigui triat el mode per torns. La manera triada es recorda en aquest aparell.
+  Els jocs «Duel de corda», «Passa la pilota» i «Duel de bombolles» necessiten els dos jugadors alhora: sempre van a pantalla partida, encara que estigui triat el mode per torns. La manera triada es recorda en aquest aparell.
 - **Música ambiental**: música generativa suau (pads, baix, arpegi amb eco) amb botó per engegar-la o apagar-la i un regulador de volum. Es recorda entre sessions.
 - **Efectes de so** amb botó per apagar-los, i **sensibilitat** de la càmera ajustable.
 - **Foto** al final de cada partida i ajuda integrada («Com es juga»).

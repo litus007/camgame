@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" as="image" href="art/logo-poptoy.webp">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -21,7 +22,10 @@
         <span class="chip-avatar" id="chip-avatar" aria-hidden="true"></span>
         <span class="chip-text"><small>Perfil</small><strong id="chip-name">Sense perfil</strong></span>
       </button>
-      <button id="btn-ranking" class="chip-btn" type="button">🏆 Rànquing</button>
+      <div class="menu-top-actions">
+        <button id="btn-random" class="chip-btn" type="button" title="Tria un joc a l'atzar">🎲 Joc sorpresa</button>
+        <button id="btn-ranking" class="chip-btn" type="button">🏆 Rànquing</button>
+      </div>
     </div>
     <header class="hero">
       <div class="hero-text">
@@ -319,6 +323,9 @@
     </div>
   </div>
 </div>
+
+<!-- ============ CONFETI ============ -->
+<div id="confetti" class="confetti" aria-hidden="true"></div>
 
 <!-- ============ PANTALLA DE CÀRREGA ============ -->
 <div id="loading" class="loading" hidden aria-live="polite">

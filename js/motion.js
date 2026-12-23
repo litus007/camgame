@@ -21,6 +21,7 @@ export class Motion {
     this.va = 16 / 9;
     this.dispW = 1; this.dispH = 1; this.offX = 0; this.offY = 0;
     this.pulses = [];
+    this._acc = 0; // acumulador per mostrejar la camera unes 30 vegades per segon
   }
   attach(video) { this.video = video; this.prev = null; this.reset(); }
   setViewport(w, h) { this.W = w; this.H = h; }
@@ -33,6 +34,7 @@ export class Motion {
     this.energyFastL = 0; this.energyFastR = 0;
     this.energySmoothL = 0; this.energySmoothR = 0;
     this.pulses.length = 0;
+    this._acc = 0;
   }
   pulse(px, py, strength = 1, r = 52) {
     this.pulses.push({ px, py, strength, r });
@@ -52,6 +54,12 @@ export class Motion {
     const hasFrame = video && video.readyState >= 2 && video.videoWidth > 0;
 
     if (hasFrame) {
+      // Llegir la camera cada fotograma es car. Amb 30 mostres per segon n'hi ha prou.
+      this._acc += dt;
+      if (this._acc < 0.033 && this.prev) {
+        // Saltem aquest fotograma: es queda l'últim moviment calculat.
+      } else {
+      this._acc = 0;
       const vw = video.videoWidth, vh = video.videoHeight;
       this.va = vw / vh;
       const wantH = clamp(Math.round(96 * vh / vw), 24, 96);
@@ -96,6 +104,7 @@ export class Motion {
           }
         }
         prev.set(g);
+      }
       }
     } else {
       for (let i = 0; i < this.heat.length; i++) { this.heat[i] *= decay; this.now[i] = 0; }

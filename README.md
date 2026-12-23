@@ -25,6 +25,8 @@ La teva imatge de la càmera surt a la pantalla (com un mirall) i els jocs detec
 ## Menú i extres
 
 - **Menú per fases**: el perfil és a dalt a l'esquerra i el rànquing a dalt a la dreta. Els jocs surten agrupats en fases (Escalfament, Acció i Repte), i amb dues persones apareix una quarta fase, «Duel a dos», amb els jocs que només es poden jugar de dos. També es pot triar amb les tecles 1–9.
+- **Joc sorpresa**: el botó «🎲 Joc sorpresa» tria un joc a l'atzar i obre'n la guia. Si hi ha dos jugadors, també pot triar els jocs de duel.
+- **Festa al final**: amb dues estrelles o més (o un rècord nou) cau confeti a la pantalla de resultats. Si el dispositiu demana menys moviment, no surt.
 - **Perfil amb foto**: al menú, «Perfil» obre una pantalla per escriure el nom i fer-se una foto amb la càmera (o quedar-se amb l'avatar d'en Pop). Es poden tenir fins a 12 perfils i canviar-ne el nom o esborrar-los. Les fotos es fan petites (256×256) i no surten mai de l'aparell.
 - **Perfils en 2 jugadors**: a la guia prèvia, cada jugador tria el seu perfil (J1 i J2). Els punts dels dos entren al rànquing amb el seu nom i la seva foto, i els resultats mostren els noms i si han fet rècord.
 - **Mà virtual**: amb la càmera encesa, a les pantalles de menú, guia, resultats, perfil, rànquing i la targeta de canvi de torn surt un cursor quiet en un lloc fix. Posa la mà a sobre per atrapar-lo; aleshores et segueix i pots mantenir-la sobre un botó una mica més d'un segon per prémer'l. Si perds la mà uns segons, el cursor torna al seu lloc i espera que el tornis a atrapar. Comença apagada i només s'activa amb el botó «Mà virtual» del menú.

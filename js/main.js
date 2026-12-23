@@ -78,6 +78,7 @@ function coachSay(index, text, mood = 'happy', ms = 2400) {
 function showScreen(name) {
   state.screen = name;
   if (name !== 'brief') stopBriefLoop();
+  if (name !== 'results') clearConfetti();
   $$('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + name));
   const hideBg = name === 'game' || name === 'brief';
   $('#bg-bubbles').style.display = hideBg ? 'none' : '';
@@ -92,6 +93,34 @@ function bestOf(id, secs = durSecs()) {
   } catch (e) { return 0; }
 }
 const escHTML = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- Confeti de festa als resultats ---------- */
+const CONFETTI_COLORS = ['#ffd21f', '#ff6b5a', '#22d3c5', '#2f9bff', '#ff8ad8', '#8dff9e'];
+let confettiT = null;
+function clearConfetti() {
+  clearTimeout(confettiT);
+  const box = $('#confetti');
+  if (box) box.innerHTML = '';
+}
+function launchConfetti(n = 46) {
+  const box = $('#confetti');
+  if (!box || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  clearConfetti();
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span');
+    s.style.left = rand(2, 98).toFixed(1) + '%';
+    s.style.background = pick(CONFETTI_COLORS);
+    s.style.width = rand(7, 13).toFixed(0) + 'px';
+    s.style.height = rand(10, 18).toFixed(0) + 'px';
+    s.style.animationDelay = rand(0, 0.9).toFixed(2) + 's';
+    s.style.animationDuration = rand(2.2, 3.8).toFixed(2) + 's';
+    s.style.setProperty('--spin', rand(-360, 360).toFixed(0) + 'deg');
+    frag.appendChild(s);
+  }
+  box.appendChild(frag);
+  confettiT = setTimeout(clearConfetti, 5400);
+}
 function avatarHTML(photo) {
   return photo ? `<img src="${photo}" alt="">` : `<img class="pop-art" src="${popArt('avatar')}" alt="">`;
 }
@@ -471,7 +500,8 @@ function drawSelfView(x, y, w, h) {
 /* ---------- Mida del canvas ---------- */
 function resize() {
   const w = innerWidth, h = innerHeight;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  // 1.5 es prou nítid i estalvia molta feina de dibuix al mòbil i a la TV.
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
   view.w = w; view.h = h; view.dpr = dpr;
   canvas.width = Math.max(1, Math.round(w * dpr));
   canvas.height = Math.max(1, Math.round(h * dpr));
@@ -834,6 +864,7 @@ function finishGame() {
       ? pick(['Quin duel! Heu empatat!', 'Igualats! Això sí que és un partit!'])
       : pick(['Quin partidàs! Enhorabona al guanyador!', 'Mare meva, quin nivell! Bona feina als dos!', 'Això ha estat una final de campionat!']));
     sfx.cheer();
+    launchConfetti(56);
   } else {
     const score = scores[0];
     const stars = starsOf(score);
@@ -884,7 +915,8 @@ function finishGame() {
       : stars === 1 ? pick(['Bona feina! Segueix així!', 'Ho has fet genial!'])
       : pick(['Ho has intentat! La propera anirà millor.', 'No et rendeixis! Torna-ho a provar!']);
     setMascot($('#results-mascot'), mood, line);
-    if (stars >= 2) sfx.cheer(); else sfx.good();
+    if (stars >= 2) { sfx.cheer(); launchConfetti(); }
+    else { sfx.good(); if (isBest && score > 0) launchConfetti(28); }
   }
   state.turns = false;
   state.split = state.players === 2;
@@ -1799,6 +1831,12 @@ updateAirBtn();
 $('#btn-qr-close').addEventListener('click', closeQrScanner);
 $('#modal-qr').addEventListener('click', (e) => { if (e.target.id === 'modal-qr') closeQrScanner(); });
 
+$('#btn-random').addEventListener('click', () => {
+  wakeAudio(); sfx.click();
+  if (state.mode === 'tv' && state.tvStatus !== 'live') { showScreen('tv'); updateModeUI(); return; }
+  const pool = GAMES.filter((g) => !g.duoOnly || state.players === 2);
+  if (pool.length) openBrief(pick(pool));
+});
 $('#btn-profile-chip').addEventListener('click', openProfile);
 $('#btn-ranking').addEventListener('click', openRanking);
 $('#btn-results-rank').addEventListener('click', openRanking);

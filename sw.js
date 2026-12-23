@@ -1,11 +1,12 @@
 /* PopToy - service worker: guarda la web en una memoria cau per poder jugar sense internet.
    Primer prova la xarxa (per tenir sempre l'ultima versio) i, si no n'hi ha, fa servir el que te desat. */
-const CACHE = 'poptoy-v1';
+const CACHE = 'poptoy-v2';
 const CORE = [
   '/', '/index.html', '/manifest.webmanifest',
   '/css/style.css', '/css/camera.css',
   '/js/main.js', '/js/audio.js', '/js/art.js', '/js/camera.js', '/js/illustrations.js',
   '/js/motion.js', '/js/net.js', '/js/octopus.js', '/js/profile.js', '/js/util.js',
+  '/js/online.js', '/js/online-config.js', '/js/descarrega.js',
   '/js/games/index.js', '/js/games/ball.js', '/js/games/bubbles.js', '/js/games/defend.js',
   '/js/games/duel-ball.js', '/js/games/duel-bubbles.js', '/js/games/duel-rope.js', '/js/games/fish.js', '/js/games/mirror.js',
   '/js/games/rhythm.js', '/js/games/scrub.js', '/js/games/sequence.js', '/js/games/soccer.js',

@@ -18,6 +18,16 @@ const PEER_TTL = 30000;
 const COMPRESS_EXT = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg', '.txt']);
 const gzCache = new Map();
 
+// Capcaleres de seguretat per a la web servida des d'aquest servidor local.
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self' data:; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
+const SEC_HEADERS = {
+  'Content-Security-Policy': CSP,
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(self), microphone=(), geolocation=()'
+};
+
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
@@ -80,7 +90,7 @@ function prune(room) {
 function endJson(res, code, obj) {
   try {
     if (res.writableEnded) return;
-    res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.writeHead(code, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, SEC_HEADERS));
     res.end(JSON.stringify(obj));
   } catch (e) { /* ignore */ }
 }
@@ -177,12 +187,12 @@ function serveStatic(req, res, pathname) {
     }
     const ext = path.extname(file).toLowerCase();
     const etag = 'W/"' + st.size.toString(16) + '-' + Math.floor(st.mtimeMs).toString(16) + '"';
-    const headers = {
+    const headers = Object.assign({
       'Content-Type': MIME[ext] || 'application/octet-stream',
       'Cache-Control': 'no-cache',
       'ETag': etag,
       'Last-Modified': st.mtime.toUTCString()
-    };
+    }, SEC_HEADERS);
     if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); res.end(); return; }
     if (req.method === 'HEAD') { headers['Content-Length'] = st.size; res.writeHead(200, headers); res.end(); return; }
     const wantsGzip = COMPRESS_EXT.has(ext) && st.size > 1024 && /\bgzip\b/.test(req.headers['accept-encoding'] || '');

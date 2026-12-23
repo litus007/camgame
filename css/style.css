@@ -1046,3 +1046,47 @@ button.air-target { outline: 4px solid var(--yellow); outline-offset: 3px; box-s
   .brief-demo { max-width: 260px; margin-left: auto; margin-right: auto; margin-bottom: 8px; }
   .brief-steps-scroll { max-height: clamp(96px, 20vh, 170px); }
 }
+
+/* ---------- Mode online supervisat ---------- */
+.online-section { margin: 0 0 18px; }
+.online-section h3 { margin: 0 0 8px; font-size: 18px; font-weight: 900; color: #9fe4ff; }
+.online-section h4 { margin: 12px 0 6px; font-size: 15px; font-weight: 900; color: #ffe98a; }
+.online-section code { background: rgba(255,255,255,.12); padding: 1px 6px; border-radius: 6px; font-size: 13px; }
+.online-box { background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.14); border-radius: 20px; padding: 12px 14px; margin-top: 8px; }
+.online-meta { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: #dff3ff; line-height: 1.5; }
+.online-form { display: flex; flex-direction: column; gap: 10px; max-width: 420px; }
+.online-form-row { max-width: none; flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.online-form-row .field { flex: 1 1 170px; min-width: 0; margin: 0; }
+.online-form select {
+  display: block; width: 100%; margin-top: 6px; padding: 11px 12px; border-radius: 14px;
+  border: 2px solid rgba(255,255,255,.22); background: #0a3159; color: #fff;
+  font-family: inherit; font-size: 15px; font-weight: 800;
+}
+.online-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.online-form .btn { align-self: flex-start; }
+.online-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+.online-notice { margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; font-weight: 800; font-size: 14px; line-height: 1.4; }
+.online-notice.ok { background: rgba(46,204,113,.16); border: 2px solid rgba(94,224,138,.5); color: #c6ffdd; }
+.online-notice.err { background: rgba(255,90,110,.16); border: 2px solid rgba(255,120,130,.55); color: #ffd7d7; }
+.online-warn { margin: 0 0 12px; font-size: 13px; color: #ffe0a8; }
+.online-tag { display: inline-block; font-size: 11.5px; font-weight: 900; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.14); }
+.online-tag.ok { background: rgba(46,204,113,.2); color: #b8ffd2; }
+.online-tag.wait { background: rgba(255,210,31,.16); color: #ffe98a; }
+.online-code { font-size: 20px; letter-spacing: .12em; color: var(--yellow); }
+.online-board { margin-top: 4px; }
+.online-row { align-items: center; }
+.online-me { border-color: var(--yellow) !important; background: rgba(255,210,31,.14) !important; }
+.online-empty { padding: 14px; text-align: center; color: #a9d4f5; font-size: 13.5px; background: rgba(255,255,255,.05); border-radius: 14px; border: 2px dashed rgba(255,255,255,.15); list-style: none; }
+.online-admin-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.online-admin-info small { color: #a9d4f5; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.online-admins { gap: 6px; }
+.btn.small { font-size: 13px; padding: 7px 14px; border-radius: 999px; }
+.online-form .btn[disabled], .online-actions .btn[disabled] { opacity: .5; cursor: default; }
+@media (max-width: 560px) {
+  .online-form, .online-form-row { max-width: none; flex-direction: column; align-items: stretch; }
+  .online-section h3 { font-size: 16px; }
+  .online-meta { font-size: 12.5px; }
+  .online-box { padding: 10px; border-radius: 16px; }
+  .online-actions .btn { font-size: 12.5px; padding: 8px 11px; }
+  .online-tag { font-size: 10.5px; }
+}

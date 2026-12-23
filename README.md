@@ -120,6 +120,33 @@ El menú té el botó **«⬇️ App per a la TV»**, que obre `descarrega.html`
 
 Dins de l'app de la TV aquest botó no surt: l'app obre la web com `/?app=1` i el joc amaga l'enllaç, perquè allà l'APK no hi és (el joc ja va a dins).
 
+## Mode online supervisat (Supabase)
+
+El botó **«🌐 Online»** del menú obre el joc online supervisat. Les sessions només les pot obrir un **adult amb la identitat habilitada per l'administració**. Els jugadors (criatures o joves) entren amb un codi de 6 caràcters i un nom, sense compte. L'adult tria un joc i una durada; cada jugador juga al seu aparell i la seva puntuació surt al marcador de la sessió (es refresca cada 4 segons).
+
+### Configurar-ho (una vegada)
+
+1. Crea un projecte gratuït a [supabase.com](https://supabase.com).
+2. Al **SQL Editor**, executa sencer el fitxer `supabase/setup.sql`.
+3. A **Project Settings → API**, copia la **Project URL** i la clau **anon public** a `js/online-config.js` (són valors públics).
+4. A **Authentication → Providers → Email**, si vols que els adults puguin entrar tot seguit, desactiva «Confirm email»; si ho deixes activat, hauran de confirmar el correu.
+5. Registra't a la web amb «Crear compte d'adult» i fes-te administrador executant al SQL Editor (amb el teu correu):
+
+```sql
+update public.profiles set role = 'admin', verified = true where email = 'el-teu-correu@exemple.cat';
+```
+
+6. Torna a entrar a «🌐 Online». Com a administrador veuràs la llista d'adults i el botó **«Habilitar identificació»**. Sense aquest botó (o el camp `verified`), un adult no pot obrir sessions.
+
+### Seguretat
+
+- Les taules (`profiles`, `sessions`, `session_players`, `session_scores`) tenen **RLS activat** i cap permís directe per a `anon` o `authenticated`. Tot passa per funcions SQL validades (`supabase/setup.sql`), amb permisos d'execució mínims i `search_path` fixat.
+- La clau `service_role` no surt mai del servidor de Supabase; el navegador només fa servir la clau `anon`.
+- Es validen codis, noms, joc, durada i puntuació (0–100.000). Les sessions caduquen al cap de 4 hores, hi caben com a màxim 60 jugadors i cada jugador només pot millorar la seva pròpia puntuació.
+- La puntuació es calcula al navegador: el límit de punts i el marcador supervisat pel adult redueixen els abusos, però no substitueixen la supervisió. Per a competicions oficials caldria validar la partida al servidor.
+- La web publicada a Vercel porta capçaleres de seguretat: **CSP** (només scripts propis, res de codi en línia), `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` (només càmera pròpia) i HSTS. El servidor local i l'app de la TV posen les mateixes capçaleres.
+- Els textos que escriuen els usuaris (noms, títols) s'escapen sempre abans de mostrar-los.
+
 ## App per a Google TV / Android TV (sense ordinador)
 
 A la carpeta `android/` hi ha una app nativa (Kotlin + WebView) per a Google TV. **L'app porta tot el necessari a dins**: la web de PopToy i un petit servidor HTTPS local que s'engega a la mateixa TV. Així, per jugar amb el mòbil com a càmera, només cal que la TV i el mòbil siguin a la mateixa Wi-Fi. No cal cap ordinador pel mig.
@@ -167,6 +194,9 @@ index.html         App principal (menú, TV, joc, resultats)
 camera.html        Pàgina del mòbil que fa de càmera
 descarrega.html    Pàgina per descarregar l'APK de la TV
 sw.js              Service worker: guarda la web per jugar sense internet
+js/online.js       Mode online supervisat (Supabase: login adult, sessions, marcador)
+js/online-config.js  URL i clau anon públiques de Supabase (buit = online desactivat)
+supabase/setup.sql Taules, funcions i permisos de Supabase per al mode online
 download/          L'APK publicat per descarregar des de la web
 vercel.json        Regles de caché per publicar a Vercel
 tools/             Retocs de material (per exemple el bàner de Google TV)

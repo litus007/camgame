@@ -144,7 +144,7 @@ class LocalServer(private val context: Context) {
         }
         try {
             val bytes = context.assets.open("www/$rel").use { it.readBytes() }
-            val head = "HTTP/1.1 200 OK\r\nContent-Type: ${mimeOf(rel)}\r\nContent-Length: ${bytes.size}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
+            val head = "HTTP/1.1 200 OK\r\nContent-Type: ${mimeOf(rel)}\r\nContent-Length: ${bytes.size}\r\nCache-Control: no-store\r\n${SEC_HEADERS}Connection: close\r\n\r\n"
             out.write(head.toByteArray(Charsets.US_ASCII))
             if (!headOnly) out.write(bytes)
         } catch (e: Exception) {
@@ -156,7 +156,7 @@ class LocalServer(private val context: Context) {
         val reason = when (code) {
             200 -> "OK"; 400 -> "Bad Request"; 403 -> "Forbidden"; 404 -> "Not Found"; 405 -> "Method Not Allowed"; else -> "OK"
         }
-        val head = "HTTP/1.1 $code $reason\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
+        val head = "HTTP/1.1 $code $reason\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\nCache-Control: no-store\r\n${SEC_HEADERS}Connection: close\r\n\r\n"
         out.write(head.toByteArray(Charsets.US_ASCII))
         out.write(body)
         out.flush()
@@ -392,5 +392,7 @@ class LocalServer(private val context: Context) {
         private const val PEER_TTL = 30000L
         private const val JSON = "application/json; charset=utf-8"
         private const val TEXT = "text/plain; charset=utf-8"
+        // Capcaleres de seguretat (CSP estricta: res de scripts en linia).
+        private const val SEC_HEADERS = "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; font-src 'self' data:; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: strict-origin-when-cross-origin\r\nPermissions-Policy: camera=(self), microphone=(), geolocation=()\r\n"
     }
 }

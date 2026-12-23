@@ -9,6 +9,7 @@ import { GAMES, PHASES } from './games/index.js';
 import { TvLink, genCode } from './net.js';
 import { gameDemoSVG, positionGuideSVG } from './illustrations.js';
 import { profiles } from './profile.js';
+import { online } from './online.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -80,6 +81,7 @@ function showScreen(name) {
   state.screen = name;
   if (name !== 'brief') stopBriefLoop();
   if (name !== 'results') clearConfetti();
+  if (name !== 'online') online.stopPolling();
   $$('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + name));
   const hideBg = name === 'game' || name === 'brief';
   $('#bg-bubbles').style.display = hideBg ? 'none' : '';
@@ -986,6 +988,8 @@ function finishGame() {
     setMascot($('#results-mascot'), mood, line);
     if (stars >= 2) { sfx.cheer(); launchConfetti(); }
     else { sfx.good(); if (isBest && score > 0) launchConfetti(28); }
+    // Si el jugador ha entrat a una sessio online, s'hi envia la puntuacio.
+    online.reportScore(def.id, secs, score);
   }
   const sess = addSession(scores[0] + (two ? scores[1] : 0));
   const sessEl = $('#results-session');
@@ -1276,7 +1280,7 @@ function showDuoProfiles() {
 }
 
 /* ---------- Mà virtual: prémer botons amb la càmera ---------- */
-const AIR_SCREENS = ['menu', 'brief', 'results', 'profile', 'ranking', 'tv'];
+const AIR_SCREENS = ['menu', 'brief', 'results', 'profile', 'ranking', 'tv', 'online'];
 const turnCardOpen = () => { const c = $('#turn-card'); return !!(c && !c.hidden); };
 const airAllowed = (s) => AIR_SCREENS.includes(s) || (s === 'game' && (turnCardOpen() || pauseCardOpen()));
 const AIR_NEED = 0.9;      // segons amb la mà quieta sobre un botó per prémer
@@ -1852,6 +1856,19 @@ function updateDailyBtn() {
   b.title = done ? 'Ja has completat el repte d\'avui! Torna demà.' : `Repte d'avui: ${ch.def.title} · ${ch.secs} s`;
   b.setAttribute('aria-label', b.title);
 }
+$('#btn-online').addEventListener('click', () => {
+  wakeAudio(); sfx.click();
+  if (state.mode === 'tv' && state.tvStatus !== 'live') { showScreen('tv'); updateModeUI(); return; }
+  showScreen('online');
+  online.open().catch(() => {});
+});
+$('#btn-online-back').addEventListener('click', () => {
+  sfx.click();
+  online.stopPolling();
+  showScreen('menu');
+  buildMenu();
+  updateModeUI();
+});
 $('#btn-daily').addEventListener('click', () => {
   wakeAudio(); sfx.click();
   if (state.mode === 'tv' && state.tvStatus !== 'live') { showScreen('tv'); updateModeUI(); return; }
@@ -2133,6 +2150,21 @@ window.addEventListener('keydown', (e) => {
 
 motion.attach(video);
 motion.setSensitivity(settings.sens);
+
+// Mode online supervisat: qui obre una partida des d'una sessio, hi envia la puntuacio.
+online.init({
+  games: GAMES,
+  isBlocked: () => state.mode === 'tv' && state.tvStatus !== 'live',
+  toast: showToast,
+  openGame: (gameId, secs) => {
+    const def = GAMES.find((g) => g.id === gameId);
+    if (!def) { showToast('Aquest joc no existeix.'); return; }
+    settings.duration = DURATIONS.includes(Number(secs)) ? Number(secs) : 45;
+    try { localStorage.setItem('poptoy.duration', String(settings.duration)); } catch (e) { /* ignore */ }
+    updateDurUI(); buildMenu();
+    openBrief(def);
+  }
+});
 
 // A la web (no dins l'app), el service worker permet instal·lar-la i jugar sense internet.
 if (!IS_APP && 'serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {

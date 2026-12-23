@@ -47,6 +47,9 @@ La teva imatge de la càmera surt a la pantalla (com un mirall) i els jocs detec
 - **Música ambiental**: música generativa suau (pads, baix, arpegi amb eco) amb botó per engegar-la o apagar-la i un regulador de volum. Es recorda entre sessions.
 - **Efectes de so** amb botó per apagar-los, i **sensibilitat** de la càmera ajustable.
 - **Foto** al final de cada partida i ajuda integrada («Com es juga»).
+- **Veu en català** (opcional): llegeix la guia del joc i el resultat en veu alta (botó «🗣️ Veu» del menú).
+- **Lletra gran i més contrast** (opcional): botó «👓 Lletra gran» del menú; es recorda a l'aparell.
+- **Insígnies al perfil**: primera partida, 5 i 10 jocs diferents, 1.000 i 2.500 punts en un joc, 5.000 punts totals, 3 estrelles i duelista.
 
 ## Com es "toca" un objecte virtual
 
@@ -146,6 +149,7 @@ update public.profiles set role = 'admin', verified = true where email = 'el-teu
 - La puntuació es calcula al navegador: el límit de punts i el marcador supervisat pel adult redueixen els abusos, però no substitueixen la supervisió. Per a competicions oficials caldria validar la partida al servidor.
 - La web publicada a Vercel porta capçaleres de seguretat: **CSP** (només scripts propis, res de codi en línia), `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` (només càmera pròpia) i HSTS. El servidor local i l'app de la TV posen les mateixes capçaleres.
 - Els textos que escriuen els usuaris (noms, títols) s'escapen sempre abans de mostrar-los.
+- L'app de la TV: només HTTPS (trànsit en clar prohibit), còpies de seguretat desactivades, navegació limitada al servidor local, contingut mixt bloquejat i navegació segura activada. El servidor local limita la mida del cos, les sales, els aparells per sala i la cua de missatges.
 
 ## App per a Google TV / Android TV (sense ordinador)
 

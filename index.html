@@ -66,6 +66,8 @@
         <input id="music-vol" type="range" min="0" max="1" step="0.05" value="0.6">
       </label>
       <button id="btn-sound" class="chip-btn" type="button">🔊 Efectes activats</button>
+      <button id="btn-voice" class="chip-btn" type="button">🗣️ Veu apagada</button>
+      <button id="btn-a11y" class="chip-btn" type="button">👓 Lletra gran apagada</button>
       <button id="btn-air" class="chip-btn" type="button">🖐️ Mà virtual apagada</button>
       <button id="btn-daily" class="chip-btn" type="button">🎯 Repte d'avui</button>
       <button id="btn-online" class="chip-btn" type="button">🌐 Online</button>
@@ -278,6 +280,10 @@
         </div>
       </div>
       <div class="profile-list" id="profile-list"></div>
+      <div class="profile-badges-wrap">
+        <h3>🏅 Insígnies <span id="badge-count" class="badge-count"></span></h3>
+        <div id="profile-badges" class="badges-grid"></div>
+      </div>
       <div class="panel-actions">
         <button id="btn-profile-new" class="btn" type="button">＋ Perfil nou</button>
         <button id="btn-profile-back" class="btn" type="button">← Menú</button>
@@ -342,6 +348,9 @@
       <li>Si no tens càmera, pots jugar movent el ratolí o el dit per la pantalla.</li>
       <li>Al menú pots crear el teu perfil amb una foto. Els teus millors punts surten al rànquing local, que es desa en aquest mateix aparell.</li>
       <li>La sensibilitat es pot canviar al menú. A la guia prèvia, si la càmera et detecta amb poc moviment, es puja sola una mica.</li>
+      <li>Al menú pots activar la <strong>veu en català</strong>: llegeix la guia del joc i el resultat en veu alta.</li>
+      <li>Si et costa llegir la pantalla, activa la <strong>lletra gran</strong>: el text es fa més gran i amb més contrast.</li>
+      <li>Al perfil hi ha <strong>insígnies</strong> que es guanyen jugant: primera partida, 5 jocs diferents, 3 estrelles, rècords de punts…</li>
       <li>Durant el joc pots prémer el botó ⏸ o la tecla P per posar-lo en pausa. Si canvies de pestanya o d'app, es posa en pausa sol.</li>
       <li>Al menú hi ha el «Repte d'avui»: un joc i una durada triats cada dia. Si el completes, surt «✅ Repte d'avui fet».</li>
       <li>La música i els efectes de so es poden apagar o regular al menú.</li>

@@ -153,8 +153,9 @@ class LocalServer(private val context: Context) {
     }
 
     private fun respond(out: BufferedOutputStream, code: Int, type: String, body: ByteArray) {
-        val reason = when (code) {
-            200 -> "OK"; 400 -> "Bad Request"; 403 -> "Forbidden"; 404 -> "Not Found"; 405 -> "Method Not Allowed"; else -> "OK"
+                    val reason = when (code) {
+            200 -> "OK"; 400 -> "Bad Request"; 403 -> "Forbidden"; 404 -> "Not Found"; 405 -> "Method Not Allowed";
+            429 -> "Too Many Requests"; 503 -> "Service Unavailable"; else -> "OK"
         }
         val head = "HTTP/1.1 $code $reason\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\nCache-Control: no-store\r\n${SEC_HEADERS}Connection: close\r\n\r\n"
         out.write(head.toByteArray(Charsets.US_ASCII))
@@ -188,9 +189,17 @@ class LocalServer(private val context: Context) {
         val messages = ArrayList<String>()
         val peersJson: String
         synchronized(lock) {
+            if (!rooms.containsKey(roomId) && rooms.size >= MAX_ROOMS) {
+                respond(out, 503, JSON, "{\"error\":\"busy\"}".toByteArray(Charsets.UTF_8))
+                return
+            }
             val room = rooms.getOrPut(roomId) { Room() }
             val changed = prune(room)
             val existed = room.peers.containsKey(peerId)
+            if (!existed && room.peers.size >= MAX_PEERS) {
+                respond(out, 429, JSON, "{\"error\":\"room full\"}".toByteArray(Charsets.UTF_8))
+                return
+            }
             val peer = touch(room, peerId, role)
             if (!existed || changed) {
                 room.version++
@@ -239,6 +248,10 @@ class LocalServer(private val context: Context) {
             return
         }
         synchronized(lock) {
+            if (!rooms.containsKey(roomId) && rooms.size >= MAX_ROOMS) {
+                respond(out, 503, JSON, "{\"error\":\"busy\"}".toByteArray(Charsets.UTF_8))
+                return
+            }
             val room = rooms.getOrPut(roomId) { Room() }
             prune(room)
             val existed = room.peers.containsKey(from)
@@ -254,6 +267,7 @@ class LocalServer(private val context: Context) {
                 target.queue.removeAll { jsonType(it) == "offer" }
             }
             target.queue.add(wrapped)
+            if (target.queue.size > MAX_QUEUE) target.queue.removeAt(0)
             lock.notifyAll()
         }
         respond(out, 200, JSON, "{\"ok\":true}".toByteArray(Charsets.UTF_8))
@@ -390,6 +404,9 @@ class LocalServer(private val context: Context) {
     companion object {
         private const val POLL_HOLD = 12000L
         private const val PEER_TTL = 30000L
+        private const val MAX_ROOMS = 200
+        private const val MAX_PEERS = 12
+        private const val MAX_QUEUE = 64
         private const val JSON = "application/json; charset=utf-8"
         private const val TEXT = "text/plain; charset=utf-8"
         // Capcaleres de seguretat (CSP estricta: res de scripts en linia).

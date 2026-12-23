@@ -82,6 +82,7 @@ function showScreen(name) {
   if (name !== 'brief') stopBriefLoop();
   if (name !== 'results') clearConfetti();
   if (name !== 'online') online.stopPolling();
+  if (name !== 'brief' && name !== 'results') hushVoice();
   $$('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + name));
   const hideBg = name === 'game' || name === 'brief';
   $('#bg-bubbles').style.display = hideBg ? 'none' : '';
@@ -930,6 +931,7 @@ function finishGame() {
     setMascot($('#results-mascot'), 'cheer', winner === 0
       ? pick(['Quin duel! Heu empatat!', 'Igualats! Això sí que és un partit!'])
       : pick(['Quin partidàs! Enhorabona al guanyador!', 'Mare meva, quin nivell! Bona feina als dos!', 'Això ha estat una final de campionat!']));
+    sayText($('#results-title').textContent + '. ' + s1 + ' a ' + s2 + '.');
     sfx.cheer();
     launchConfetti(56);
   } else {
@@ -986,6 +988,7 @@ function finishGame() {
       : stars === 1 ? pick(['Bona feina! Segueix així!', 'Ho has fet genial!'])
       : pick(['Ho has intentat! La propera anirà millor.', 'No et rendeixis! Torna-ho a provar!']);
     setMascot($('#results-mascot'), mood, line);
+    sayText($('#results-title').textContent + '. ' + score + ' punts. ' + (stars === 3 ? 'Tres estrelles!' : stars === 2 ? 'Dues estrelles.' : stars === 1 ? 'Una estrella.' : 'Cap estrella.'));
     if (stars >= 2) { sfx.cheer(); launchConfetti(); }
     else { sfx.good(); if (isBest && score > 0) launchConfetti(28); }
     // Si el jugador ha entrat a una sessio online, s'hi envia la puntuacio.
@@ -1083,9 +1086,60 @@ function refreshProfileUI() {
   if (nm) nm.textContent = p ? p.name : 'Sense perfil';
 }
 
+/* Insignies: es calculen a partir dels millors punts desats al perfil. */
+const BADGES = [
+  { id: 'first', icon: '🌱', name: 'Primera partida', desc: 'Aconsegueix punts en un joc.' },
+  { id: 'g5', icon: '🎮', name: '5 jocs diferents', desc: 'Aconsegueix punts en 5 jocs diferents.' },
+  { id: 'g10', icon: '🏅', name: '10 jocs diferents', desc: 'Aconsegueix punts en 10 jocs diferents.' },
+  { id: 'k1000', icon: '💥', name: '1.000 punts', desc: 'Fes 1.000 punts o més en un sol joc.' },
+  { id: 'k2500', icon: '🔥', name: '2.500 punts', desc: 'Fes 2.500 punts o més en un sol joc.' },
+  { id: 'total', icon: '🏆', name: '5.000 punts', desc: 'Suma 5.000 punts entre tots els jocs.' },
+  { id: 'star', icon: '⭐', name: '3 estrelles', desc: 'Aconsegueix les 3 estrelles en un joc.' },
+  { id: 'duel', icon: '🤝', name: 'Duelista', desc: 'Aconsegueix punts en un joc de duel de dos jugadors.' }
+];
+function badgesOf(p) {
+  const out = {};
+  if (!p || !p.scores) return out;
+  const best = {};
+  let total = 0;
+  for (const [k, v] of Object.entries(p.scores)) {
+    const score = Number(v) || 0;
+    if (score <= 0) continue;
+    const at = k.lastIndexOf('@');
+    const gid = at >= 0 ? k.slice(0, at) : k;
+    // Claus antigues (sense @): eren de 45 s. S'ignoren si ja hi ha la clau nova.
+    if (at < 0 && (gid + '@45') in p.scores) continue;
+    total += score;
+    if (!(gid in best) || score > best[gid]) best[gid] = score;
+  }
+  const ids = Object.keys(best);
+  const max = ids.reduce((m, g) => Math.max(m, best[g]), 0);
+  out.first = ids.length >= 1;
+  out.g5 = ids.length >= 5;
+  out.g10 = ids.length >= 10;
+  out.k1000 = max >= 1000;
+  out.k2500 = max >= 2500;
+  out.total = total >= 5000;
+  out.star = GAMES.some((g) => ids.includes(g.id) && g.stars && best[g.id] >= g.stars[2]);
+  out.duel = GAMES.some((g) => g.duoOnly && ids.includes(g.id));
+  return out;
+}
+function renderBadges() {
+  const box = $('#profile-badges');
+  if (!box) return;
+  const p = profiles.list().find((x) => x.id === profEditId) || profiles.active();
+  const got = badgesOf(p);
+  const c = $('#badge-count');
+  if (c) c.textContent = p ? '(' + BADGES.filter((b) => got[b.id]).length + '/' + BADGES.length + ')' : '';
+  box.innerHTML = p
+    ? BADGES.map((b) => '<span class="badge' + (got[b.id] ? ' got' : '') + '" title="' + escHTML(b.desc) + '">' + b.icon + ' ' + escHTML(b.name) + (got[b.id] ? '' : ' 🔒') + '</span>').join('')
+    : '<span class="panel-note">Crea un perfil per començar a guanyar insígnies.</span>';
+}
+
 function renderProfile() {
   const av = $('#profile-avatar');
   if (av) av.innerHTML = avatarHTML(profPhoto);
+  renderBadges();
   const list = $('#profile-list');
   if (!list) return;
   list.innerHTML = '';
@@ -1728,6 +1782,7 @@ async function openBrief(def) {
   fillBrief(def);
   syncPreview();
   showScreen('brief');
+  sayText('Com es juga: ' + def.title + '. ' + def.howto);
   motion.attach($('#preview'));
   startBriefLoop();
   setTimeout(() => {
@@ -1934,6 +1989,67 @@ $('#btn-music').addEventListener('click', () => {
   updateMusicBtn();
 });
 
+/* Veu en catala (opcional): llegeix la guia i els resultats en veu alta. */
+const voice = { on: false };
+try { voice.on = localStorage.getItem('poptoy.voice') === '1'; } catch (e) { /* ignore */ }
+const hasSpeech = () => 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+function updateVoiceBtn() {
+  const b = $('#btn-voice');
+  if (!b) return;
+  if (!hasSpeech()) { b.hidden = true; voice.on = false; return; }
+  b.textContent = voice.on ? '🗣️ Veu activada' : '🗣️ Veu apagada';
+  b.setAttribute('aria-pressed', voice.on ? 'true' : 'false');
+}
+function hushVoice() {
+  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+}
+function sayText(text) {
+  if (!voice.on || !hasSpeech()) return;
+  try {
+    const clean = String(text || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, ' ').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    const u = new SpeechSynthesisUtterance(clean);
+    u.lang = 'ca-ES';
+    const list = speechSynthesis.getVoices ? (speechSynthesis.getVoices() || []) : [];
+    const v = list.find((x) => /^ca/i.test(x.lang)) || list.find((x) => /^es/i.test(x.lang));
+    if (v) u.voice = v;
+    u.rate = 0.95;
+    u.pitch = 1.1;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  } catch (e) { /* ignore */ }
+}
+updateVoiceBtn();
+const voiceBtn = $('#btn-voice');
+if (voiceBtn) voiceBtn.addEventListener('click', () => {
+  wakeAudio(); sfx.click();
+  voice.on = !voice.on;
+  try { localStorage.setItem('poptoy.voice', voice.on ? '1' : '0'); } catch (e) { /* ignore */ }
+  updateVoiceBtn();
+  if (voice.on) sayText('Veu activada. Llegiré la guia dels jocs i els resultats.');
+  else hushVoice();
+});
+
+/* Lletra gran i més contrast (persistit a l'aparell). */
+function applyA11y() {
+  document.body.classList.toggle('a11y', !!settings.a11y);
+  const b = $('#btn-a11y');
+  if (b) {
+    b.textContent = settings.a11y ? '👓 Lletra gran activada' : '👓 Lletra gran apagada';
+    b.setAttribute('aria-pressed', settings.a11y ? 'true' : 'false');
+  }
+}
+try { settings.a11y = localStorage.getItem('poptoy.a11y') === '1'; } catch (e) { settings.a11y = false; }
+applyA11y();
+const a11yBtn = $('#btn-a11y');
+if (a11yBtn) a11yBtn.addEventListener('click', () => {
+  wakeAudio(); sfx.click();
+  settings.a11y = !settings.a11y;
+  try { localStorage.setItem('poptoy.a11y', settings.a11y ? '1' : '0'); } catch (e) { /* ignore */ }
+  applyA11y();
+  showToast(settings.a11y ? '👓 Lletra gran i contrast activats.' : 'Lletra gran desactivada.');
+});
+
 /* Ajuda */
 $('#btn-help').addEventListener('click', () => {
   $('#modal-help').hidden = false;
@@ -1956,6 +2072,7 @@ $('#btn-pause-go').addEventListener('click', () => { wakeAudio(); sfx.click(); r
 $('#btn-pause-exit').addEventListener('click', () => { wakeAudio(); sfx.click(); quitGame(); });
 // Si la pestanya o l'app passa a segon pla, el joc es posa en pausa sol.
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hushVoice();
   if (document.hidden && state.screen === 'game' && !state.paused) pauseGame();
 });
 $('#btn-again').addEventListener('click', () => { if (state.gameDef) openBrief(state.gameDef); });

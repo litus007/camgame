@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
 import android.net.http.SslError
+import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
@@ -13,6 +14,7 @@ import android.view.WindowManager
 import android.webkit.PermissionRequest
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -51,7 +53,11 @@ class MainActivity : Activity() {
             mediaPlaybackRequiresUserGesture = false
             allowFileAccess = false
             allowContentAccess = false
-            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            // Nomes HTTPS: el servidor local i Supabase ja son HTTPS.
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            setSupportMultipleWindows(false)
+            javaScriptCanOpenWindowsAutomatically = false
+            if (Build.VERSION.SDK_INT >= 26) setSafeBrowsingEnabled(true)
             // Nomes es marca com a TV si l'aparell es de veritat una TV.
             if (isTvDevice()) userAgentString = userAgentString + " PopToyTV/1.0"
         }
@@ -69,6 +75,12 @@ class MainActivity : Activity() {
         }
 
         web.webViewClient = object : WebViewClient() {
+            // La web de l'app nomes pot navegar dins del servidor local (127.0.0.1 / localhost).
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val host = request?.url?.host ?: return true
+                return !(host == "127.0.0.1" || host == "localhost")
+            }
+
             override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
                 // El servidor local fa servir un certificat propi. Nomes s'accepta a 127.0.0.1 / localhost.
                 val host = error?.url?.let { Uri.parse(it).host }

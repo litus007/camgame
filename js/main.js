@@ -82,7 +82,15 @@ function showScreen(name) {
   const hideBg = name === 'game' || name === 'brief';
   $('#bg-bubbles').style.display = hideBg ? 'none' : '';
 }
-function bestOf(id) { return Number(localStorage.getItem('poptoy.best.' + id) || 0); }
+/* Rècords per joc i per durada: cada temps (30, 45 o 60 s) té el seu propi rècord.
+   Els rècords antics (abans del canvi) eren de 45 s i es fan servir com a tals. */
+function bestOf(id, secs = durSecs()) {
+  try {
+    let raw = localStorage.getItem('poptoy.best.' + id + '.' + secs);
+    if (raw == null && secs === 45) raw = localStorage.getItem('poptoy.best.' + id);
+    return Number(raw || 0);
+  } catch (e) { return 0; }
+}
 const escHTML = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function avatarHTML(photo) {
   return photo ? `<img src="${photo}" alt="">` : `<img class="pop-art" src="${popArt('avatar')}" alt="">`;
@@ -102,7 +110,12 @@ function setMascotArt(el, mood) {
     img.addEventListener('error', () => { box.innerHTML = octopusSVG(); }, { once: true });
   } else if (img.getAttribute('src') !== src) img.setAttribute('src', src);
 }
-function setBest(id, v) { try { localStorage.setItem('poptoy.best.' + id, String(v)); } catch (e) { /* ignore */ } }
+function setBest(id, v, secs = durSecs()) {
+  try {
+    localStorage.setItem('poptoy.best.' + id + '.' + secs, String(v));
+    if (secs === 45) localStorage.setItem('poptoy.best.' + id, String(v));
+  } catch (e) { /* ignore */ }
+}
 
 /* So: desbloqueja el context d'audio i arrenca la musica si toca. */
 function wakeAudio() {
@@ -126,6 +139,22 @@ $$('.mascot-art').forEach((el) => { setMascotArt(el.closest('.mascot'), (el.clos
 })();
 
 /* ---------- Menu ---------- */
+const POP_CHEERS = ['Aquest és molt divertit!', 'Prova\'l, que t\'agradarà!', 'Vinga, va! A fer punts!', 'Mira aquest, és dels meus preferits!', 'Endavant! Tu pots!'];
+let popSayT = null, popSayLast = 0;
+// En Pop anima el menú quan passes per sobre d'una targeta.
+function popHover() {
+  if (state.screen !== 'menu') return;
+  const now = performance.now();
+  if (now - popSayLast < 2600) return;
+  popSayLast = now;
+  const m = $('#menu-mascot');
+  if (!m) return;
+  setMascot(m, 'cheer', pick(POP_CHEERS));
+  clearTimeout(popSayT);
+  popSayT = setTimeout(() => {
+    if (state.screen === 'menu') setMascot(m, 'happy', 'Quin joc tries? Mou-te molt!');
+  }, 2400);
+}
 let menuOrder = [];
 function buildMenu() {
   const grid = $('#menu-games');
@@ -136,19 +165,21 @@ function buildMenu() {
   const addCard = (g) => {
     const i = menuOrder.length;
     menuOrder.push(g);
-    const best = bestOf(g.id);
+    const secs = durSecs();
+    const best = bestOf(g.id, secs);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'game-card' + (g.duoOnly ? ' duo-card' : '');
     btn.style.setProperty('--accent', g.color);
     btn.style.setProperty('--i', String(i));
-    const secs = durSecs();
     const meta = g.duoOnly
       ? `<span>⏱ ${secs} s</span><span class="card-duo">👥 2J</span>`
-      : `<span>⏱ ${secs} s</span><span class="card-best">${best ? '🏆 ' + best : '🆕 Sense rècord'}</span>`;
+      : `<span>⏱ ${secs} s</span><span class="card-best" title="Rècord amb ${secs} s">${best ? '🏆 ' + best + ' rècord' : '🆕 Sense rècord'}</span>`;
     btn.innerHTML = `<div class="card-icon">${g.emoji}</div><h3>${g.title}</h3><p>${g.tagline}</p>` +
       `<div class="card-meta">${meta}</div>` + (i < 9 ? `<kbd>${i + 1}</kbd>` : '');
     btn.addEventListener('click', () => { wakeAudio(); openBrief(g); });
+    btn.addEventListener('pointerenter', popHover);
+    btn.addEventListener('focus', popHover);
     grid.appendChild(btn);
   };
   // El menu es presenta en fases, de mes facil a mes dificil.
@@ -780,6 +811,7 @@ function finishGame() {
     const rec1 = p1 ? profiles.addScore(p1.id, def.id, s1) : false;
     const rec2 = p2 ? profiles.addScore(p2.id, def.id, s2) : false;
     starsEl.hidden = true; scoreBig.hidden = true; bestEl.hidden = true;
+    const recElDuo = $('#results-records'); if (recElDuo) recElDuo.hidden = true;
     duoEl.hidden = false;
     const profEl2 = $('#results-profile');
     if (profEl2) { profEl2.hidden = true; profEl2.innerHTML = ''; }
@@ -805,9 +837,19 @@ function finishGame() {
   } else {
     const score = scores[0];
     const stars = starsOf(score);
-    const prevBest = bestOf(def.id);
+    const secs = Math.round(state.total) || durSecs();
+    const prevBest = bestOf(def.id, secs);
     const isBest = score > prevBest;
-    if (isBest) setBest(def.id, score);
+    if (isBest) setBest(def.id, score, secs);
+    // Tots els rècords del joc, amb la durada d'aquesta partida destacada.
+    const recEl = $('#results-records');
+    if (recEl) {
+      recEl.hidden = false;
+      recEl.innerHTML = 'Rècords per durada: ' + DURATIONS.map((d) => {
+        const b = bestOf(def.id, d);
+        return `<span${d === secs ? ' class="on"' : ''}>${d} s: ${b > 0 ? b : '—'}</span>`;
+      }).join(' · ');
+    }
     const prof = profiles.active();
     const rec = prof ? profiles.addScore(prof.id, def.id, score) : false;
     const profEl = $('#results-profile');
@@ -830,9 +872,12 @@ function finishGame() {
       s.style.animationDelay = (0.15 + i * 0.2) + 's';
       starsEl.appendChild(s);
     }
+    const bestNow = Math.max(prevBest, score);
     bestEl.textContent = (isBest && score > 0)
-      ? `🎉 Nou rècord! Abans eren ${prevBest} punts.`
-      : `🏆 Rècord: ${Math.max(prevBest, score)} punts`;
+      ? `🎉 Nou rècord amb ${secs} s! Abans eren ${prevBest} punts.`
+      : bestNow > 0
+        ? `🏆 Rècord amb ${secs} s: ${bestNow} punts`
+        : `Encara no hi ha rècord amb ${secs} s. Torna-ho a provar!`;
     const mood = stars >= 1 ? 'cheer' : 'sad';
     const line = stars === 3 ? 'Uau! Ets una màquina! Tres estrelles!'
       : stars === 2 ? pick(['Molt bé! Quasi ho tens perfecte!', 'Quin ritme! M\'encanta!'])
@@ -1611,6 +1656,29 @@ function durSecs() {
 }
 function updateDurUI() {
   setTabs('.dur-btn', (b) => Number(b.dataset.sec) === durSecs());
+  if (state.gameDef) updateBriefDurationUI();
+}
+// La guia prèvia ensenya el temps, el rècord i els passos de la durada triada.
+function updateBriefDurationUI() {
+  const def = state.gameDef;
+  if (!def) return;
+  const secs = durSecs();
+  const two = state.players === 2;
+  const turns = two && state.duoLayout === 'turns' && !def.duoOnly;
+  const tEl = $('#brief-time');
+  if (tEl) tEl.textContent = '⏱ ' + (turns ? secs + ' s cadascú' : secs + ' s');
+  const bEl = $('#brief-best');
+  if (bEl) {
+    const best = bestOf(def.id, secs);
+    bEl.textContent = best > 0 ? '🏆 Rècord: ' + best + ' punts' : '🆕 Sense rècord';
+    bEl.classList.toggle('has', best > 0);
+    bEl.title = 'Rècord amb ' + secs + ' s';
+  }
+  const sEl = $('#brief-steps');
+  if (sEl) sEl.innerHTML = briefSteps(def, two).map((s) => `<li>${s}</li>`).join('');
+  const sb = $('#brief-steps-scroll');
+  if (sb) sb.scrollTop = 0;
+  updateScrollButtons();
 }
 $$('.dur-btn').forEach((b) => b.addEventListener('click', () => {
   const secs = Number(b.dataset.sec);
@@ -1619,15 +1687,7 @@ $$('.dur-btn').forEach((b) => b.addEventListener('click', () => {
   settings.duration = secs;
   try { localStorage.setItem('poptoy.duration', String(secs)); } catch (e) { /* ignore */ }
   updateDurUI();
-  if (state.gameDef) {
-    const two = state.players === 2;
-    const turns = two && state.duoLayout === 'turns' && !state.gameDef.duoOnly;
-    $('#brief-time').textContent = '⏱ ' + (turns ? secs + ' s cadascú' : secs + ' s');
-    $('#brief-steps').innerHTML = briefSteps(state.gameDef, two).map((s) => `<li>${s}</li>`).join('');
-    const sb = $('#brief-steps-scroll');
-    if (sb) sb.scrollTop = 0;
-    updateScrollButtons();
-  }
+  buildMenu();
 }));
 
 /* Sensibilitat */

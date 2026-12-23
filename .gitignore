@@ -18,3 +18,5 @@ android/*.iml
 .DS_Store
 Thumbs.db
 node_modules/
+# Sortida del build estàtic de Vercel
+dist/

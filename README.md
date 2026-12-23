@@ -31,6 +31,7 @@ La teva imatge de la càmera surt a la pantalla (com un mirall) i els jocs detec
 - **Rànquing local**: «Rànquing» mostra els 10 millors d'aquest aparell, amb foto i nom. Es pot veure el total de tots els jocs o els millors punts d'un joc concret. Els punts d'1 jugador entren al rànquing del perfil actiu; els de 2 jugadors es queden a la pantalla de resultats.
 - **Guia abans de cada joc**: en triar un joc s'obre una pantalla prèvia amb una il·lustració de com es juga, els passos, la durada i una **guia de posició** dins d'un marc de càmera. La guia mostra la càmera en directe amb la silueta de com t'has de col·locar (un jugador al centre, o J1 a l'esquerra i J2 a la dreta) i comprova en directe si la càmera et detecta. Les explicacions «Com es juga» són dins d'una caixa amb dos botons ▲ i ▼ per pujar i baixar el text: es poden prémer amb la mà virtual o amb el comandament.
 - **Durada triable**: a la guia hi ha tres botons de durada, **30, 45 o 60 segons**. El joc fa servir la que triïs, en lloc dels 45 segons de sèrie. La tria es recorda en aquest aparell i surt també a les targetes del menú.
+- **Rècord per durada**: cada joc guarda un rècord diferent per a 30, 45 i 60 segons. El rècord de la durada triada surt a la targeta del joc, a la guia prèvia i a la pantalla de resultats (que també llista els rècords de les altres durades). Els rècords antics de 45 s es conserven.
 - **Botó «Comença el joc!»**: el joc no arrenca fins que el prems. Així ningú no es queda parat quan comença el compte enrere.
 - **Animacions i pantalles de càrrega**: cada canvi d'escena té animació d'entrada, les targetes apareixen escalonades, les il·lustracions floten i una pantalla de càrrega amb en Pop acompanya els canvis de menú a guia i de guia a joc.
 - **1 jugador o 2 jugadors**: botó al menú. Amb 2 jugadors surt un segon selector amb dues maneres de jugar:
@@ -93,14 +94,16 @@ Què cal pujar al repositori de Vercel (tot el que hi ha a l'arrel del projecte)
 - les carpetes `css/`, `js/`, `vendor/`, `icons/`, `art/`
 - la carpeta `download/` amb l'APK (`download/PopToy-TV.apk`)
 
-No calen `server.js`, `android/`, `certs/` ni `tools/`: són per a l'ordinador de casa. Vercel detecta sol que és una web estàtica; no hi ha cap `build` a fer.
+No calen `server.js`, `android/`, `certs/` ni `tools/`: són per a l'ordinador de casa. El `vercel.json` ja diu que és una web estàtica: els seus «headers» posen els tipus de fitxer i la memòria cau, i el build copia només els fitxers de la web a `dist/` (així Vercel no executa `server.js`, que és el servidor local).
 
 Passos:
 
 1. Puja aquests fitxers a GitHub (branca `main`).
-2. A Vercel: *Add New → Project*, tria el repositori i deixa **Framework Preset: Other**, sense comanda de build i amb la carpeta arrel com a *Root Directory*.
+2. A Vercel: *Add New → Project*, tria el repositori i deixa **Framework Preset: Other** i la carpeta arrel com a *Root Directory*.
 3. *Deploy*. L'adreça surt al cap d'un moment (per exemple `poptoy.vercel.app`).
 4. Al mòbil, obre l'adreça: la càmera funciona perquè Vercel ja dona `https`.
+
+Si un desplegament antic sortia sense estils (només text), era perquè Vercel executava `server.js` i no trobava les carpetes. Amb el `vercel.json` actual cal fer un **Redeploy** del projecte (o tornar a pujar a `main`).
 
 Cada vegada que canviïs l'APK, torna a copiar-lo a `download/PopToy-TV.apk` i puja'l.
 

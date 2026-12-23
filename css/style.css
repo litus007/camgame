@@ -75,7 +75,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* ---------- Mascota ---------- */
 .mascot { position: relative; display: flex; align-items: center; gap: 12px; }
-.mascot-art { flex: 0 0 auto; }
+.mascot-art { flex: 0 0 auto; transform-origin: 50% 92%; }
 .mascot-art svg { display: block; width: 100%; height: auto; overflow: visible; }
 .mascot-art img { display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 14px rgba(0,0,0,.25)); }
 .bubble {
@@ -89,10 +89,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .bubble.pop { animation: bubblePop .35s ease-out; }
 @keyframes bubblePop { 0% { transform: scale(.7); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
 .hero-mascot { justify-content: center; }
-.hero-mascot .mascot-art { width: clamp(170px, 20vw, 250px); animation: float 3.4s ease-in-out infinite; }
+.hero-mascot .mascot-art { width: clamp(170px, 20vw, 250px); }
 .hero-mascot .bubble { max-width: 230px; margin-bottom: 30px; }
+/* En Pop sempre es mou una mica: content, sorprès o trist. */
+.mascot[data-mood="happy"] .mascot-art { animation: popBob 2.8s ease-in-out infinite; }
+.mascot[data-mood="wow"] .mascot-art { animation: popWow .9s ease-in-out infinite alternate; }
+.mascot[data-mood="sad"] .mascot-art { animation: popSad 3.6s ease-in-out infinite; }
+.mascot[data-mood="think"] .mascot-art { animation: popThink 2.4s ease-in-out infinite; }
 .mascot[data-mood="cheer"] .mascot-art { animation: cheerJump .55s ease-in-out infinite alternate !important; }
-@keyframes float { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-10px) rotate(1.5deg); } }
+@keyframes popBob {
+  0%, 100% { transform: translateY(0) rotate(-2deg) scale(1, 1); }
+  25% { transform: translateY(-6px) rotate(1.5deg) scale(1.02, .98); }
+  50% { transform: translateY(0) rotate(2deg) scale(.99, 1.03); }
+  75% { transform: translateY(-4px) rotate(-1deg) scale(1.01, .99); }
+}
+@keyframes popWow { from { transform: translateY(0) rotate(-2deg) scale(1); } to { transform: translateY(-9px) rotate(3deg) scale(1.06); } }
+@keyframes popSad { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(3px) rotate(1deg); } }
+@keyframes popThink { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
 @keyframes cheerJump { from { transform: translateY(0) rotate(-4deg) scale(1); } to { transform: translateY(-12px) rotate(4deg) scale(1.05); } }
 
 /* ---------- El pop (SVG) ---------- */
@@ -130,7 +143,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .game-card h3 { margin: 0 0 6px; font-size: 21px; font-weight: 900; line-height: 1.1; }
 .game-card p { margin: 0 0 14px; font-size: 14px; line-height: 1.35; color: #d9eeff; min-height: 3.9em; }
-.card-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 800; color: #bfe1ff; }
+.card-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; font-size: 12.5px; font-weight: 800; color: #bfe1ff; }
 .card-best { color: var(--yellow); }
 .card-duo { color: #9be8ff; font-weight: 900; }
 .game-card.duo-card { border-style: dashed; }
@@ -317,7 +330,10 @@ a.btn { display: inline-block; text-decoration: none; text-align: center; }
 @keyframes starPop { from { transform: scale(0) rotate(-40deg); } to { transform: scale(1) rotate(0); } }
 .score-big { font-size: clamp(54px, 9vw, 92px); font-weight: 900; line-height: 1; color: #fff; text-shadow: 0 5px 0 #0a3358; }
 .score-big small { font-size: .3em; font-weight: 800; margin-left: 8px; color: #a9d4f5; letter-spacing: 1px; }
-.best-line { margin: 10px 0 20px; font-size: 16px; font-weight: 800; color: #ffe98a; }
+.best-line { margin: 10px 0 6px; font-size: 16px; font-weight: 800; color: #ffe98a; }
+.results-records { margin: 0 0 20px; font-size: 13.5px; font-weight: 800; color: #a9d4f5; line-height: 1.5; }
+.results-records[hidden] { display: none; }
+.results-records .on { color: var(--yellow); background: rgba(255, 210, 31, .14); border-radius: 999px; padding: 2px 8px; }
 .results-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 
 /* ---------- Modal ajuda ---------- */
@@ -361,7 +377,7 @@ a.btn { display: inline-block; text-decoration: none; text-align: center; }
   .hero-mascot .mascot-art { width: 120px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #bg-bubbles span, .hero-mascot .mascot-art, .octo .t { animation: none; }
+  #bg-bubbles span, .hero-mascot .mascot-art, .mascot .mascot-art, .octo .t, .game-card, .brief-demo { animation: none; }
 }
 
 /* ---------- Transicions d'escena ---------- */
@@ -397,6 +413,7 @@ a.btn { display: inline-block; text-decoration: none; text-align: center; }
   background: rgba(255, 255, 255, .12); border: 2px solid rgba(255, 255, 255, .2); border-radius: 999px;
   padding: 7px 14px; font-weight: 800; font-size: 14px; white-space: nowrap;
 }
+.brief-chips span.brief-best.has { color: var(--yellow); border-color: rgba(255, 210, 31, .55); background: rgba(255, 210, 31, .12); }
 .brief-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 2.4vw, 28px); align-items: start; }
 .brief-col h3 { margin: 0 0 10px; font-size: 17px; font-weight: 900; color: #ffe98a; letter-spacing: .3px; }
 .brief-demo { border-radius: 22px; overflow: hidden; box-shadow: 0 10px 24px rgba(0, 0, 0, .35); margin-bottom: 12px; animation: floaty 3.6s ease-in-out infinite; }
